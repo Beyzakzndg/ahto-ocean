@@ -19,13 +19,18 @@ class BubbleBattlePage extends StatefulWidget {
 }
 
 class _BubbleBattlePageState extends State<BubbleBattlePage> {
-  late final BubbleBattleGame _game;
+  BubbleBattleGame? _maybeGame;
   bool _completed = false;
 
+  BubbleBattleGame get _game => _maybeGame!;
+
   @override
-  void initState() {
-    super.initState();
-    _game = BubbleBattleGame(onCompleted: _finish);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _maybeGame ??= BubbleBattleGame(
+      onCompleted: _finish,
+      bundle: DefaultAssetBundle.of(context),
+    );
   }
 
   Future<void> _finish() async {

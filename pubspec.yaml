@@ -28,6 +28,7 @@ flutter:
   assets:
     - assets/characters/
     - assets/items/
+    - assets/props/
     - assets/backgrounds/coral_reef.jpg
     - assets/audio/music/
     - assets/audio/sfx/

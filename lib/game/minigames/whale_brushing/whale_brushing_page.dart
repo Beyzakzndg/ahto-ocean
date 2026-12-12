@@ -15,13 +15,27 @@ enum _WhaleStage { toothpaste, brushing, rinsing, done }
 
 /// Orkanın ağız ve diş yerleşimi; çizim ve dokunma aynı geometriyi kullanır.
 class WhaleMouthLayout {
-  WhaleMouthLayout(Size size)
-    : mouth = Rect.fromCenter(
-        center: Offset(size.width * .5, size.height * .64),
-        width: math.min(size.width * .46, 560),
-        height: size.height * .36,
-      );
+  factory WhaleMouthLayout(Size size) {
+    final side = math.min(size.width * .62, size.height * 1.05);
+    final box = Rect.fromCenter(
+      center: Offset(size.width * .5, size.height * .5),
+      width: side,
+      height: side,
+    );
+    return WhaleMouthLayout._(
+      box,
+      Rect.fromCenter(
+        center: Offset(box.left + side * .5, box.top + side * .68),
+        width: side * .40,
+        height: side * .22,
+      ),
+    );
+  }
 
+  WhaleMouthLayout._(this.box, this.mouth);
+
+  /// Önden orka sprite'ının kare kutusu.
+  final Rect box;
   final Rect mouth;
 
   static const teethPerRow = 4;
@@ -34,7 +48,7 @@ class WhaleMouthLayout {
     final w = mouth.width * .17;
     final h = mouth.height * .34;
     final x = mouth.left + mouth.width * (.2 + col * .2);
-    final y = upper ? mouth.top + h * .55 : mouth.bottom - h * .55;
+    final y = upper ? mouth.top + h * .62 : mouth.bottom - h * .62;
     return Rect.fromCenter(center: Offset(x, y), width: w, height: h);
   }
 }
@@ -198,14 +212,38 @@ class _WhaleBrushingPageState extends State<WhaleBrushingPage>
                                   for (final f in _foam) {
                                     if (f.pop > 0 && f.pop < 1) f.pop += .08;
                                   }
-                                  return CustomPaint(
-                                    painter: _WhalePainter(
-                                      t: _ticker.value * 8,
-                                      cleanliness: _cleanliness,
-                                      foam: _foam,
-                                      toolPosition: _toolPosition,
-                                      stage: _stage,
-                                    ),
+                                  final layout = WhaleMouthLayout(size);
+                                  final t = _ticker.value * 8;
+                                  final happy = _stage == _WhaleStage.done;
+                                  final bob = _WhalePainter.bobFor(t, happy);
+                                  final blink = happy || (t % 4.2) < .14;
+                                  return Stack(
+                                    children: [
+                                      Positioned.fromRect(
+                                        rect: layout.box.shift(Offset(0, bob)),
+                                        child: Image.asset(
+                                          blink
+                                              ? 'assets/characters/orca_front_blink.png'
+                                              : 'assets/characters/orca_front.png',
+                                          key: const Key('orca_front'),
+                                          fit: BoxFit.contain,
+                                          gaplessPlayback: true,
+                                          errorBuilder: (_, _, _) =>
+                                              const SizedBox.shrink(),
+                                        ),
+                                      ),
+                                      Positioned.fill(
+                                        child: CustomPaint(
+                                          painter: _WhalePainter(
+                                            t: _ticker.value * 8,
+                                            cleanliness: _cleanliness,
+                                            foam: _foam,
+                                            toolPosition: _toolPosition,
+                                            stage: _stage,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   );
                                 },
                               ),
@@ -352,191 +390,112 @@ class _WhalePainter extends CustomPainter {
   final Offset? toolPosition;
   final _WhaleStage stage;
 
-  static const _black = Color(0xFF1B2733);
-  static const _blackLight = Color(0xFF3A4E60);
-
   bool get happy => stage == _WhaleStage.done;
+
+  static double bobFor(double t, bool happy) =>
+      (math.sin(t * 1.6) * 6 + (happy ? -math.sin(t * 6).abs() * 12 : 0)) * .4;
 
   @override
   void paint(Canvas canvas, Size size) {
     final layout = WhaleMouthLayout(size);
-    final mouth = layout.mouth;
-    final bob =
-        math.sin(t * 1.6) * 6 + (happy ? -math.sin(t * 6).abs() * 12 : 0);
+    final bob = bobFor(t, happy);
     canvas.save();
-    canvas.translate(0, bob * .4);
-    final head = Rect.fromCenter(
-      center: Offset(mouth.center.dx, mouth.center.dy - mouth.height * .3),
-      width: mouth.width * 1.55,
-      height: mouth.height * 2.25,
-    );
-    _body(canvas, head, mouth);
-    _eyes(canvas, head);
+    canvas.translate(0, bob);
     _mouth(canvas, layout);
     canvas.restore();
     _foamLayer(canvas);
     _tool(canvas);
-    if (happy) _spout(canvas, head.topCenter + Offset(0, bob * .4));
-  }
-
-  void _body(Canvas canvas, Rect head, Rect mouth) {
-    // Sırt yüzgeci
-    final fin = Path()
-      ..moveTo(head.center.dx - head.width * .1, head.top + 30)
-      ..quadraticBezierTo(
-        head.center.dx + head.width * .02,
-        head.top - head.height * .16,
-        head.center.dx + head.width * .14,
-        head.top - head.height * .14,
-      )
-      ..quadraticBezierTo(
-        head.center.dx + head.width * .06,
-        head.top - head.height * .05,
-        head.center.dx + head.width * .12,
-        head.top + 30,
-      )
-      ..close();
-    canvas.drawPath(fin, Paint()..color = _black);
-    // Yan yüzgeçler sallanır
-    for (final side in [-1.0, 1.0]) {
-      final wave =
-          math.sin(t * 3 + side) * .18 + (happy ? math.sin(t * 9) * .2 : 0);
-      canvas.save();
-      final pivot = Offset(
-        head.center.dx + side * head.width * .44,
-        head.center.dy + head.height * .22,
-      );
-      canvas.translate(pivot.dx, pivot.dy);
-      canvas.rotate(side * (.5 + wave));
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(side * head.width * .14, 0),
-          width: head.width * .32,
-          height: head.height * .17,
-        ),
-        Paint()..color = _black,
-      );
-      canvas.restore();
-    }
-    canvas.drawOval(head, shaded(head, _blackLight, _black));
-    // Beyaz çene/karın
-    final belly = Rect.fromCenter(
-      center: Offset(head.center.dx, mouth.bottom + mouth.height * .02),
-      width: head.width * .78,
-      height: mouth.height * 1.25,
-    );
-    canvas.save();
-    canvas.clipPath(Path()..addOval(head));
-    canvas.drawOval(
-      belly,
-      shaded(belly, Colors.white, const Color(0xFFD8E6EE)),
-    );
-    canvas.restore();
-    // Orkanın meşhur göz lekeleri
-    for (final side in [-1.0, 1.0]) {
-      canvas.save();
-      final c = Offset(
-        head.center.dx + side * head.width * .25,
-        head.top + head.height * .3,
-      );
-      canvas.translate(c.dx, c.dy);
-      canvas.rotate(side * -.35);
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset.zero,
-          width: head.width * .27,
-          height: head.height * .13,
-        ),
-        Paint()..color = const Color(0xFFF4F8FA),
-      );
-      canvas.restore();
-    }
-    // Parlama
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: head.topCenter + Offset(-head.width * .16, head.height * .1),
-        width: head.width * .26,
-        height: head.height * .06,
-      ),
-      Paint()..color = Colors.white.withValues(alpha: .18),
-    );
-  }
-
-  void _eyes(Canvas canvas, Rect head) {
-    final blink = (t % 4.2) < .14;
-    for (final side in [-1.0, 1.0]) {
-      final eye = Offset(
-        head.center.dx + side * head.width * .19,
-        head.top + head.height * .4,
-      );
-      if (happy || blink) {
-        canvas.drawArc(
-          Rect.fromCenter(center: eye, width: 40, height: 28),
-          math.pi + .3,
-          math.pi - .6,
-          false,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 7
-            ..strokeCap = StrokeCap.round
-            ..color = Colors.white,
-        );
-      } else {
-        canvas.drawCircle(eye, 19, Paint()..color = Colors.white);
-        canvas.drawCircle(
-          eye + const Offset(2, 3),
-          12,
-          Paint()..color = OceanColors.ink,
-        );
-        canvas.drawCircle(
-          eye + const Offset(-3, -3),
-          4.5,
-          Paint()..color = Colors.white,
-        );
-      }
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: eye + Offset(side * 10, 34),
-          width: 44,
-          height: 20,
-        ),
-        Paint()..color = const Color(0x66FF8FA8),
-      );
+    if (happy) {
+      final box = layout.box;
+      _spout(canvas, Offset(box.center.dx, box.top + box.height * .21 + bob));
     }
   }
 
   void _mouth(Canvas canvas, WhaleMouthLayout layout) {
     final mouth = layout.mouth;
-    final rr = RRect.fromRectAndRadius(
+    final rr = RRect.fromRectAndCorners(
       mouth,
-      Radius.circular(mouth.height * .45),
+      topLeft: Radius.circular(mouth.height * .38),
+      topRight: Radius.circular(mouth.height * .38),
+      bottomLeft: Radius.circular(mouth.height * .62),
+      bottomRight: Radius.circular(mouth.height * .62),
     );
+    // Dudak çevresi (pembe kenar, hafif gölge)
+    canvas.drawRRect(
+      rr.inflate(7).shift(const Offset(0, 4)),
+      Paint()
+        ..color = const Color(0x55152036)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    canvas.drawRRect(
+      rr.inflate(6),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFE88AA4), Color(0xFFB64F72)],
+        ).createShader(mouth.inflate(6)),
+    );
+    // Ağız içi: derinlik için koyu merkez
     canvas.drawRRect(
       rr,
       Paint()
-        ..shader = const RadialGradient(
-          colors: [Color(0xFF5A2238), Color(0xFF8E3E5C)],
+        ..shader = RadialGradient(
+          center: const Alignment(0, -.1),
+          radius: .75,
+          colors: const [
+            Color(0xFF3A0F22),
+            Color(0xFF6E2443),
+            Color(0xFF9B3F62),
+          ],
+          stops: const [0, .6, 1],
         ).createShader(mouth),
     );
-    // Dil
     canvas.save();
     canvas.clipRRect(rr);
+    // Dil
+    final tongue = Rect.fromCenter(
+      center: mouth.bottomCenter + Offset(0, -mouth.height * .08),
+      width: mouth.width * .62,
+      height: mouth.height * .62,
+    );
     canvas.drawOval(
-      Rect.fromCenter(
-        center: mouth.bottomCenter + Offset(0, -mouth.height * .05),
-        width: mouth.width * .6,
-        height: mouth.height * .55,
+      tongue,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-.2, -.5),
+          colors: [Color(0xFFFFA3B5), Color(0xFFE0607E)],
+        ).createShader(tongue),
+    );
+    canvas.drawLine(
+      tongue.topCenter + Offset(0, tongue.height * .15),
+      tongue.topCenter + Offset(0, tongue.height * .38),
+      Paint()
+        ..color = const Color(0x66A0304E)
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round,
+    );
+    // Dişetleri
+    final gum = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFF59AB0), Color(0xFFD9718F)],
+      ).createShader(mouth);
+    canvas.drawRect(
+      Rect.fromLTWH(mouth.left, mouth.top, mouth.width, mouth.height * .13),
+      gum,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(
+        mouth.left,
+        mouth.bottom - mouth.height * .13,
+        mouth.width,
+        mouth.height * .13,
       ),
-      Paint()..color = const Color(0xFFF07A92),
+      gum,
     );
     canvas.restore();
-    canvas.drawRRect(
-      rr,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 8
-        ..color = const Color(0xFF14202A),
-    );
     for (var i = 0; i < cleanliness.length; i++) {
       _tooth(
         canvas,
@@ -546,6 +505,18 @@ class _WhalePainter extends CustomPainter {
         i < WhaleMouthLayout.teethPerRow,
       );
     }
+    // Üst dudakta parlama
+    canvas.drawArc(
+      mouth.deflate(2),
+      math.pi * 1.15,
+      math.pi * .25,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white.withValues(alpha: .45),
+    );
   }
 
   void _tooth(Canvas canvas, Rect r, int i, double clean, bool upper) {
@@ -569,12 +540,29 @@ class _WhalePainter extends CustomPainter {
     }
     final dirty = const Color(0xFFD2B055);
     canvas.drawPath(
+      path.shift(const Offset(0, 3)),
+      Paint()..color = const Color(0x55300818),
+    );
+    canvas.drawPath(
       path,
-      shaded(
-        r,
-        Color.lerp(const Color(0xFFF1E3A6), Colors.white, clean)!,
-        Color.lerp(dirty, const Color(0xFFDDEFF7), clean)!,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-.35, -.3),
+          radius: .9,
+          colors: [
+            Color.lerp(const Color(0xFFF6EAB4), Colors.white, clean)!,
+            Color.lerp(dirty, const Color(0xFFD3E4F2), clean)!,
+          ],
+        ).createShader(r),
+    );
+    canvas.drawOval(
+      Rect.fromLTWH(
+        r.left + r.width * .2,
+        r.top + r.height * (upper ? .18 : .3),
+        r.width * .22,
+        r.height * .3,
       ),
+      Paint()..color = Colors.white.withValues(alpha: .35 + clean * .5),
     );
     // Kir lekeleri fırçaladıkça tek tek kaybolur.
     final rnd = math.Random(i * 13 + 5);

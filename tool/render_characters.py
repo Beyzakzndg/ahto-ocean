@@ -234,6 +234,20 @@ def draw_mouth(rgb, cx, cy, w, h, tilt=-0.15, lip="8e2238"):
     return rgb
 
 
+def draw_frown(rgb, cx, cy, w):
+    """Üzgün, küçük aşağı kavisli ağız."""
+    arc = np.abs(np.hypot((xx - cx) / w, (yy - cy - w * 0.9) / w) - 1) * w - PX * 7
+    arc = np.where(yy < cy + w * 0.25, arc, 1)
+    arc = np.where(np.abs(xx - cx) < w * 0.75, arc, 1)
+    return paint(rgb, hex_rgb("3b1d1a"), coverage(arc))
+
+
+def draw_brow(rgb, cx, cy, r, sad=True):
+    tilt = 0.45 if sad else -0.2
+    d = sd_ellipse(cx, cy - r * 1.35, r * 0.62, r * 0.12, tilt)
+    return paint(rgb, hex_rgb("2b3b20"), coverage(d))
+
+
 def blush(rgb, cx, cy, r, color="ff7f9a", alpha=0.7):
     m = np.clip(1 - np.hypot(xx - cx, (yy - cy) * 1.4) / r, 0, 1) ** 1.6 * alpha
     return paint(rgb, hex_rgb(color), m)
@@ -257,6 +271,7 @@ class Character:
     extra: callable | None = None
     bump: np.ndarray | None = None
     closed_eye: str = "2b1f33"
+    sad: bool = False
 
 
 def vertical_mix(top: str, bottom: str, y0: float, y1: float) -> np.ndarray:
@@ -391,6 +406,218 @@ def dolphin() -> Character:
     )
 
 
+def turtle(sad: bool = False) -> Character:
+    """Kabuğu üstte, başı sağda, sevimli deniz kaplumbağası."""
+    body = smin(
+        sd_ellipse(0.46, 0.52, 0.33, 0.21),
+        sd_circle(0.80, 0.47, 0.125),
+        0.07,
+    )
+    skin = vertical_mix("9be07a", "5bb04a", 0.3, 0.72)
+    # yanakta ve başta benekler
+    alb = skin.copy()
+    for cx, cy, r in [(0.84, 0.40, 0.012), (0.77, 0.37, 0.009), (0.87, 0.47, 0.008)]:
+        alb = paint(alb, hex_rgb("7cc85f"), coverage(sd_circle(cx, cy, r)))
+    shell = sd_ellipse(0.45, 0.46, 0.30, 0.205)
+    # Kabuk: kenar bandı ve altıgen pullar
+    sh_alb = vertical_mix("c98a4b", "8a5528", 0.26, 0.66)
+    rim = soft(shell + 0.03, 0.006)  # iç bölge
+    sh_alb = sh_alb * rim[..., None] + hex_rgb("e0b070") * (1 - rim[..., None])
+    lines = np.zeros_like(xx)
+    centers = [(0.45, 0.45), (0.33, 0.40), (0.57, 0.40), (0.33, 0.52), (0.57, 0.52), (0.45, 0.33), (0.45, 0.57)]
+    vor = np.stack([np.hypot(xx - cx, (yy - cy) * 1.25) for cx, cy in centers])
+    srt = np.sort(vor, axis=0)
+    edge = srt[1] - srt[0]
+    lines = coverage(edge - 0.006) * rim
+    sh_alb = paint(sh_alb, hex_rgb("6b3d18"), lines * 0.85)
+    bump = -lines * 6.0
+    flip_back = sd_ellipse(0.24, 0.70, 0.11, 0.05, -0.5)
+    flip_front = sd_ellipse(0.66, 0.73, 0.13, 0.055, 0.55)
+    flip_top = sd_ellipse(0.62, 0.27, 0.12, 0.045, -0.5)
+    tailp = sd_ellipse(0.13, 0.55, 0.05, 0.025, 0.3)
+    green = vertical_mix("8fd86c", "4f9e40", 0.2, 0.8)
+
+    def shell_layer(rgb, a):
+        c, al = shade(shell, sh_alb, thickness=0.16, gloss=0.5, bump=bump * 0.002)
+        return over(rgb, a, c, al)
+
+    ch = Character(
+        name="turtle_sad" if sad else "turtle",
+        body=body,
+        body_albedo=alb,
+        thickness=0.12,
+        eye=(0.835, 0.43, 0.052),
+        iris="4a3020",
+        mouth=(0.885, 0.52, 0.05, 0.03),
+        cheek=(0.86, 0.49, 0.035),
+        behind=[(flip_top, green * 0.92), (tailp, green), (flip_back, green)],
+        front=[(flip_front, green)],
+        extra=shell_layer,
+        sad=sad,
+    )
+    return ch
+
+
+def orca_front(blink: bool):
+    """Diş fırçalama oyunu için önden orka kafası (ağız Flutter'da çizilir).
+
+    Sprite koordinatları WhaleMouthLayout ile aynıdır: ağız merkezi (.5, .68),
+    genişlik .40, yükseklik .22.
+    """
+    head = smin(
+        sd_ellipse(0.5, 0.49, 0.335, 0.29),
+        sd_ellipse(0.5, 0.67, 0.30, 0.17),
+        0.08,
+    )
+    black = vertical_mix("323a55", "161b2c", 0.2, 0.75)
+    white = vertical_mix("ffffff", "dde6f4", 0.55, 0.85)
+    alb = black.copy()
+    chin = smin(sd_ellipse(0.5, 0.71, 0.255, 0.15), sd_ellipse(0.5, 0.60, 0.15, 0.06), 0.06)
+    m = soft(chin, 0.006)[..., None]
+    alb = alb * (1 - m) + white * m
+    for side in (-1, 1):
+        patch = sd_ellipse(0.5 + side * 0.268, 0.41, 0.075, 0.038, -side * 1.0)
+        m = soft(patch, 0.005)[..., None]
+        alb = alb * (1 - m) + white * m
+        alb = blush(alb, 0.5 + side * 0.215, 0.565, 0.05, alpha=0.75)
+    # alında yumuşak parlak bölge
+    alb = paint(alb, hex_rgb("4a5577"), soft(sd_ellipse(0.5, 0.32, 0.12, 0.05), 0.04) * 0.5)
+    dorsal = sd_poly([(0.45, 0.24), (0.51, 0.03), (0.565, 0.05), (0.56, 0.24)], smooth=8)
+    fins = [sd_ellipse(0.5 + side * 0.36, 0.72, 0.14, 0.055, side * 0.55) for side in (-1, 1)]
+    rgb = np.zeros((S, S, 3), np.float32)
+    a = np.zeros((S, S), np.float32)
+    for sd in [dorsal, *fins]:
+        c, al = shade(sd, np.broadcast_to(hex_rgb("1d2336"), (S, S, 3)), thickness=0.05, gloss=0.35)
+        rgb, a = over(rgb, a, c, al)
+    c, al = shade(head, alb, thickness=0.22, gloss=0.5)
+    for side in (-1, 1):
+        c = draw_eye(
+            c, al, 0.5 + side * 0.14, 0.47, 0.068, "3d7be0",
+            closed=blink, look=(0.0, 0.08), closed_color="eef1ff",
+        )
+    # nefes deliği
+    c = paint(c, hex_rgb("0d101a"), coverage(sd_ellipse(0.5, 0.215, 0.03, 0.01)))
+    rgb, a = over(rgb, a, c, al)
+    return rgb, a
+
+
+def crab(blink: bool):
+    """Önden sevimli yengeç (baloncuk savaşı). Renk oyunda ton döndürmeyle değişir."""
+    red = vertical_mix("ff7a52", "d8452e", 0.35, 0.8)
+    rgb = np.zeros((S, S, 3), np.float32)
+    a = np.zeros((S, S), np.float32)
+    parts = []
+    for side in (-1, 1):
+        # bacaklar
+        for k in range(3):
+            y = 0.62 + k * 0.07
+            parts.append(sd_ellipse(0.5 + side * (0.33 + k * 0.01), y, 0.10, 0.026, side * (0.35 + k * 0.25)))
+        # kol + kıskaç
+        parts.append(sd_ellipse(0.5 + side * 0.30, 0.47, 0.09, 0.035, -side * 0.7))
+    for sd in parts:
+        c, al = shade(sd, red * 0.9, thickness=0.03, gloss=0.3)
+        rgb, a = over(rgb, a, c, al)
+    for side in (-1, 1):
+        claw = sd_ellipse(0.5 + side * 0.37, 0.33, 0.095, 0.08, side * 0.3)
+        notch = sd_ellipse(0.5 + side * 0.40, 0.27, 0.05, 0.03, side * 0.6)
+        claw = np.maximum(claw, -notch)
+        c, al = shade(claw, red, thickness=0.07, gloss=0.5)
+        rgb, a = over(rgb, a, c, al)
+        stalk = sd_ellipse(0.5 + side * 0.09, 0.32, 0.022, 0.07)
+        c, al = shade(stalk, red, thickness=0.02, gloss=0.3)
+        rgb, a = over(rgb, a, c, al)
+    body = sd_ellipse(0.5, 0.55, 0.25, 0.17)
+    alb = red.copy()
+    for side in (-1, 1):
+        alb = blush(alb, 0.5 + side * 0.15, 0.6, 0.045, alpha=0.6)
+    for x, y, r in [(0.42, 0.47, 0.012), (0.58, 0.46, 0.01), (0.5, 0.44, 0.009)]:
+        alb = paint(alb, hex_rgb("ffb08a"), coverage(sd_circle(x, y, r)))
+    alb = draw_mouth(alb, 0.5, 0.6, 0.06, 0.04, tilt=0.0)
+    c, al = shade(body, alb, thickness=0.14, gloss=0.55)
+    rgb, a = over(rgb, a, c, al)
+    # göz sapı üstünde gözler
+    for side in (-1, 1):
+        ball = sd_circle(0.5 + side * 0.09, 0.25, 0.055)
+        c, al = shade(ball, np.broadcast_to(hex_rgb("ffffff"), (S, S, 3)), thickness=0.05, gloss=0.6)
+        c = draw_eye(c, al, 0.5 + side * 0.09, 0.255, 0.045, "3a2a1e", closed=blink, look=(0.0, 0.1))
+        rgb, a = over(rgb, a, c, al)
+    return rgb, a
+
+
+def shipwreck():
+    """Kuma gömülü, sevimli batık gemi (hazine avı). Hafif eğik yan görünüş."""
+    rgb = np.zeros((S, S, 3), np.float32)
+    a = np.zeros((S, S), np.float32)
+    # Direk ve yırtık yelken (arkada)
+    mast = sd_poly([(0.505, 0.62), (0.47, 0.10), (0.495, 0.095), (0.535, 0.62)])
+    wood_dark = vertical_mix("8a5a36", "5e3a22", 0.1, 0.6)
+    c, al = shade(mast, wood_dark, thickness=0.02, gloss=0.25)
+    rgb, a = over(rgb, a, c, al)
+    yard = sd_poly([(0.36, 0.20), (0.64, 0.17), (0.645, 0.185), (0.365, 0.215)])
+    c, al = shade(yard, wood_dark, thickness=0.012, gloss=0.25)
+    rgb, a = over(rgb, a, c, al)
+    sail = sd_poly(
+        [(0.38, 0.215), (0.62, 0.19), (0.60, 0.33), (0.56, 0.30), (0.53, 0.37), (0.49, 0.32), (0.45, 0.38), (0.41, 0.33), (0.385, 0.36)],
+        smooth=4,
+    )
+    cloth = vertical_mix("fff6df", "e3cfa6", 0.2, 0.38)
+    stripes = (np.sin(xx * 95) > 0.55).astype(np.float32)[..., None]
+    cloth = cloth * (1 - stripes * 0.25) + hex_rgb("e86a5a") * stripes * 0.25
+    c, al = shade(sail, cloth, thickness=0.03, gloss=0.2, bump=np.sin(xx * 40) * 0.003)
+    rgb, a = over(rgb, a, c, al)
+    flag = sd_poly([(0.475, 0.10), (0.40, 0.085), (0.42, 0.11), (0.395, 0.13), (0.475, 0.125)], smooth=3)
+    c, al = shade(flag, np.broadcast_to(hex_rgb("2c3e66"), (S, S, 3)), thickness=0.01)
+    rgb, a = over(rgb, a, c, al)
+    # Gövde
+    hull = sd_poly(
+        [(0.10, 0.50), (0.88, 0.44), (0.86, 0.52), (0.78, 0.70), (0.60, 0.78), (0.30, 0.80), (0.17, 0.70)],
+        smooth=6,
+    )
+    wood = vertical_mix("c8894f", "7a4a2a", 0.45, 0.8)
+    plank_lines = np.zeros_like(xx)
+    for k in range(7):
+        yline = 0.47 + k * 0.045 - (xx - 0.5) * 0.075
+        plank_lines = np.maximum(plank_lines, coverage(np.abs(yy - yline) - 0.0035))
+    # tahta damarları
+    grain = (np.sin(xx * 160 + np.sin(yy * 50) * 2) * 0.5 + 0.5) * 0.08
+    alb = wood * (1 - grain[..., None])
+    alb = paint(alb, hex_rgb("4d2c16"), plank_lines * 0.8)
+    # kenar şeridi (yeşil-turkuaz boya)
+    rim = coverage(np.abs(yy - (0.48 - (xx - 0.5) * 0.075)) - 0.018)
+    alb = paint(alb, hex_rgb("2fa59a"), rim)
+    bump = -plank_lines * 0.004
+    holes = []
+    for x in (0.32, 0.47, 0.62):
+        y = 0.585 - (x - 0.5) * 0.075
+        holes.append((x, y))
+        ring = np.abs(sd_circle(x, y, 0.034)) - 0.009
+        alb = paint(alb, hex_rgb("e8b74a"), coverage(ring))
+        alb = paint(alb, hex_rgb("1d2a3a"), coverage(sd_circle(x, y, 0.025)))
+        bump = bump + soft(ring, 0.004) * 0.006
+    # kırık delik
+    crack = sd_poly([(0.70, 0.60), (0.76, 0.58), (0.79, 0.64), (0.74, 0.69), (0.70, 0.66)], smooth=3)
+    alb = paint(alb, hex_rgb("1a1410"), coverage(crack))
+    c, al = shade(hull, alb, thickness=0.09, gloss=0.3, bump=bump)
+    # lomboz camı parıltıları
+    for x, y in holes:
+        c = paint(c, 1.0, coverage(sd_ellipse(x - 0.009, y - 0.01, 0.008, 0.005, -0.5)) * 0.8)
+    rgb, a = over(rgb, a, c, al)
+    # Yosunlar ve deniz yıldızı
+    for x0, h0, tilt in [(0.20, 0.22, -0.2), (0.80, 0.18, 0.25), (0.67, 0.14, 0.1)]:
+        weed = spine([(x0, 0.80, 0.018), (x0 + tilt * 0.1, 0.80 - h0 * 0.5, 0.016), (x0 - tilt * 0.05, 0.80 - h0, 0.008)], k=0.01)
+        c, al = shade(weed, vertical_mix("7fd36a", "2f8a3e", 0.55, 0.8), thickness=0.02, gloss=0.3)
+        rgb, a = over(rgb, a, c, al)
+    star_pts = []
+    for i in range(10):
+        ang = -math.pi / 2 + i * math.pi / 5
+        r = 0.045 if i % 2 == 0 else 0.02
+        star_pts.append((0.38 + math.cos(ang) * r, 0.70 + math.sin(ang) * r))
+    star = sd_poly(star_pts, smooth=3)
+    c, al = shade(star, np.broadcast_to(hex_rgb("ff8f6b"), (S, S, 3)), thickness=0.02, gloss=0.5)
+    rgb, a = over(rgb, a, c, al)
+    return rgb, a
+
+
 def render(ch: Character, blink: bool) -> tuple[np.ndarray, np.ndarray]:
     rgb = np.zeros((S, S, 3), np.float32)
     a = np.zeros((S, S), np.float32)
@@ -402,11 +629,16 @@ def render(ch: Character, blink: bool) -> tuple[np.ndarray, np.ndarray]:
     cx, cy, r = ch.cheek
     alb = blush(alb, cx, cy, r)
     mx, my, mw, mh = ch.mouth
-    alb = draw_mouth(alb, mx, my, mw, mh)
+    if ch.sad:
+        alb = draw_frown(alb, mx, my - mh * 0.2, mw * 0.55)
+    else:
+        alb = draw_mouth(alb, mx, my, mw, mh)
     c, al = shade(ch.body, alb, thickness=ch.thickness, bump=ch.bump)
     # Gözler gövde gölgelendirmesinden sonra (kendi parlamaları var)
     ex, ey, er = ch.eye
     c = draw_eye(c, al, ex, ey, er, ch.iris, closed=blink, closed_color=ch.closed_eye)
+    if ch.sad:
+        c = draw_brow(c, ex, ey, er)
     rgb, a = over(rgb, a, c, al)
     for sd, col in ch.front:
         alb = col if col.ndim == 3 else np.broadcast_to(col, (S, S, 3))
@@ -439,12 +671,30 @@ def save(rgb, a, path):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     meta = {}
-    for make in (orca, whale, dolphin):
+    argv = __import__("sys").argv
+    if "--ship" in argv:
+        save(*shipwreck(), OUT / "shipwreck.png")
+        return
+    if "--crab" in argv:
+        save(*crab(False), OUT / "crab.png")
+        save(*crab(True), OUT / "crab_blink.png")
+        return
+    if "--orca-front" in argv:
+        save(*orca_front(False), OUT / "orca_front.png")
+        save(*orca_front(True), OUT / "orca_front_blink.png")
+        return
+    only_turtle = "--turtle" in argv
+    for make in () if only_turtle else (orca, whale, dolphin):
         ch = make()
         save(*render(ch, False), OUT / f"{ch.name}.png")
         save(*render(ch, True), OUT / f"{ch.name}_blink.png")
         save(*render_tail(ch), OUT / f"{ch.name}_tail.png")
         meta[ch.name] = {"tailPivot": ch.tail_pivot}
+    for sad in (False, True):
+        ch = turtle(sad)
+        save(*render(ch, False), OUT / f"{ch.name}.png")
+        if not sad:
+            save(*render(ch, True), OUT / f"{ch.name}_blink.png")
     print(json.dumps(meta))
 
 

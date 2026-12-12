@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flame/cache.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show AssetBundle;
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart' show Colors, HSVColor;
 import '../../../services/audio_service.dart';
 
@@ -31,7 +34,7 @@ class BubbleBattleStatus {
 }
 
 class BubbleBattleGame extends FlameGame {
-  BubbleBattleGame({required this.onCompleted})
+  BubbleBattleGame({required this.onCompleted, this.bundle})
     : status = ValueNotifier(
         const BubbleBattleStatus(
           wave: 1,
@@ -42,6 +45,12 @@ class BubbleBattleGame extends FlameGame {
       );
 
   final VoidCallback onCompleted;
+  final AssetBundle? bundle;
+  Image? _ahtoImage;
+  Image? _crabImage;
+  Image? _crabBlink;
+  double _recoil = 0;
+  double _clock = 0;
   final ValueNotifier<BubbleBattleStatus> status;
   final _random = math.Random();
   final List<_Shot> _shots = [];
@@ -54,6 +63,18 @@ class BubbleBattleGame extends FlameGame {
   double _betweenWaves = 0;
   bool _started = false;
   bool _completed = false;
+
+  @override
+  Future<void> onLoad() async {
+    final cache = Images(prefix: '', bundle: bundle);
+    try {
+      _ahtoImage = await cache.load('assets/characters/ahto.png');
+      _crabImage = await cache.load('assets/characters/crab.png');
+      _crabBlink = await cache.load('assets/characters/crab_blink.png');
+    } catch (_) {
+      // Görseller yüklenemezse (ör. testlerde) çizimle devam edilir.
+    }
+  }
 
   @override
   Color backgroundColor() => const Color(0x00000000);
@@ -85,6 +106,7 @@ class BubbleBattleGame extends FlameGame {
     direction.normalize();
     final power = BubblePower.values[_shotIndex % BubblePower.values.length];
     _shotIndex++;
+    _recoil = 1;
     _shots.add(
       _Shot(
         position: _player.clone() + direction * 38,
@@ -99,6 +121,8 @@ class BubbleBattleGame extends FlameGame {
   @override
   void update(double dt) {
     super.update(dt);
+    _clock += dt;
+    _recoil = math.max(0, _recoil - dt * 4);
     if (!_started || _completed) return;
 
     for (final shot in _shots) {
@@ -241,12 +265,23 @@ class BubbleBattleGame extends FlameGame {
   }
 
   void _publish({BubblePower? power, bool? completed}) {
-    status.value = BubbleBattleStatus(
+    final next = BubbleBattleStatus(
       wave: _wave,
       friendsLeft: _friends.length,
       power: power ?? status.value.power,
       completed: completed ?? _completed,
     );
+    // onGameResize, yerleşim (build) sırasında çağrılır; o anda dinleyicileri
+    // uyarmak çerçeve hatasına yol açar. Bu durumda bir sonraki kareye ertele.
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        status.value = next;
+      });
+      return;
+    }
+    status.value = next;
   }
 
   @override
@@ -282,6 +317,29 @@ class BubbleBattleGame extends FlameGame {
   }
 
   void _drawAhto(Canvas canvas) {
+    final image = _ahtoImage;
+    if (image != null) {
+      final p = Offset(_player.x, _player.y + math.sin(_clock * 3) * 4);
+      final h = 128.0;
+      final w = h * image.width / image.height;
+      canvas.save();
+      canvas.translate(p.dx, p.dy);
+      canvas.scale(1 + _recoil * .08, 1 - _recoil * .1);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(0, h * .5), width: w * .6, height: 14),
+        Paint()
+          ..color = const Color(0x33003050)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      );
+      canvas.drawImageRect(
+        image,
+        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+        Rect.fromCenter(center: Offset.zero, width: w, height: h),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+      canvas.restore();
+      return;
+    }
     final p = Offset(_player.x, _player.y);
     final orange = Paint()..color = const Color(0xFFFF8B32);
     for (var i = 0; i < 8; i++) {
@@ -337,7 +395,17 @@ class BubbleBattleGame extends FlameGame {
     canvas.drawCircle(
       center,
       radius,
-      Paint()..color = color.withValues(alpha: .2),
+      Paint()
+        ..shader = Gradient.radial(
+          center - Offset(radius * .3, radius * .35),
+          radius * 1.3,
+          [
+            Colors.white.withValues(alpha: .55),
+            color.withValues(alpha: .25),
+            color.withValues(alpha: .55),
+          ],
+          [0, .6, 1],
+        ),
     );
     canvas.drawCircle(
       center,
@@ -370,6 +438,35 @@ class BubbleBattleGame extends FlameGame {
   };
 
   void _drawCrab(Canvas canvas, _SeaFriend friend) {
+    final open = _crabImage;
+    if (open != null) {
+      final blink = (friend.phase + friend.hue / 90) % 3.6 > 3.45;
+      final image = blink ? (_crabBlink ?? open) : open;
+      final p = Offset(friend.position.x, friend.position.y);
+      final side = friend.radius * 4.4;
+      canvas.save();
+      canvas.translate(p.dx, p.dy);
+      canvas.rotate(math.sin(friend.phase * 4) * .12);
+      canvas.drawImageRect(
+        image,
+        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+        Rect.fromCenter(
+          center: Offset(0, -friend.radius * .15),
+          width: side,
+          height: side,
+        ),
+        Paint()
+          ..filterQuality = FilterQuality.medium
+          ..colorFilter = friend.boss
+              ? null
+              : ColorFilter.matrix(
+                  _hueMatrix(_niceHues[(friend.hue / 72).floor() % 5]),
+                ),
+      );
+      canvas.restore();
+      if (friend.boss) _drawCrown(canvas, p, friend.radius);
+      return;
+    }
     final p = Offset(friend.position.x, friend.position.y);
     final color = HSVColor.fromAHSV(
       1,
@@ -434,15 +531,73 @@ class BubbleBattleGame extends FlameGame {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );
-    if (friend.boss) {
+    if (friend.boss) _drawCrown(canvas, p, friend.radius);
+  }
+
+  /// Canlı kalan ton kaymaları: kırmızı, mavi, mor, pembe, turkuaz.
+  static const _niceHues = [0.0, 200.0, 250.0, 300.0, 170.0];
+
+  /// Yengeç renklerini çeşitlendirmek için ton döndürme matrisi.
+  static List<double> _hueMatrix(double degrees) {
+    final a = degrees * math.pi / 180;
+    final c = math.cos(a);
+    final s = math.sin(a);
+    return [
+      .213 + c * .787 - s * .213,
+      .715 - c * .715 - s * .715,
+      .072 - c * .072 + s * .928,
+      0,
+      0,
+      .213 - c * .213 + s * .143,
+      .715 + c * .285 + s * .140,
+      .072 - c * .072 - s * .283,
+      0,
+      0,
+      .213 - c * .213 - s * .787,
+      .715 - c * .715 + s * .715,
+      .072 + c * .928 + s * .072,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+    ];
+  }
+
+  void _drawCrown(Canvas canvas, Offset p, double radius) {
+    {
       final crown = Path()
-        ..moveTo(p.dx - 28, p.dy - friend.radius * .88)
-        ..lineTo(p.dx - 18, p.dy - friend.radius * 1.3)
-        ..lineTo(p.dx, p.dy - friend.radius)
-        ..lineTo(p.dx + 18, p.dy - friend.radius * 1.3)
-        ..lineTo(p.dx + 28, p.dy - friend.radius * .88)
+        ..moveTo(p.dx - 30, p.dy - radius * .95)
+        ..lineTo(p.dx - 34, p.dy - radius * 1.45)
+        ..lineTo(p.dx - 14, p.dy - radius * 1.2)
+        ..lineTo(p.dx, p.dy - radius * 1.55)
+        ..lineTo(p.dx + 14, p.dy - radius * 1.2)
+        ..lineTo(p.dx + 34, p.dy - radius * 1.45)
+        ..lineTo(p.dx + 30, p.dy - radius * .95)
         ..close();
-      canvas.drawPath(crown, Paint()..color = const Color(0xFFFFD34C));
+      canvas.drawPath(
+        crown,
+        Paint()
+          ..shader = Gradient.linear(
+            Offset(p.dx, p.dy - radius * 1.55),
+            Offset(p.dx, p.dy - radius * .95),
+            const [Color(0xFFFFF0A0), Color(0xFFF2B21C)],
+          ),
+      );
+      canvas.drawPath(
+        crown,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..color = const Color(0xFFB27A10),
+      );
+      canvas.drawCircle(
+        Offset(p.dx, p.dy - radius * 1.15),
+        5,
+        Paint()..color = const Color(0xFFE2456A),
+      );
     }
   }
 }

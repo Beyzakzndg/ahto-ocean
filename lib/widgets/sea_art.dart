@@ -39,21 +39,74 @@ class SeaItemArt extends StatelessWidget {
   final double size;
   final bool glow;
 
+  /// 3D ışıklandırılmış sprite yolu (tool/inflate_items.py --props).
+  static String spritePath(SeaItem item) => 'assets/props/${item.name}.png';
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(painter: SeaItemPainter(item, glow: glow)),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(painter: _BackPainter(glow: glow)),
+          Image.asset(
+            spritePath(item),
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            errorBuilder: (_, _, _) =>
+                CustomPaint(painter: SeaItemPainter(item, shadow: false)),
+          ),
+        ],
+      ),
     );
   }
 }
 
+/// Sprite'ın arkasındaki yumuşak gölge ve isteğe bağlı parıltı.
+class _BackPainter extends CustomPainter {
+  _BackPainter({required this.glow});
+
+  final bool glow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide / 100;
+    final c = size.center(Offset.zero);
+    if (glow) {
+      canvas.drawCircle(
+        c,
+        48 * s,
+        Paint()
+          ..color = const Color(0x66FFF0A0)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+      );
+    }
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: c + Offset(0, 44 * s),
+        width: 66 * s,
+        height: 10 * s,
+      ),
+      Paint()
+        ..color = const Color(0x33002840)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _BackPainter old) => old.glow != glow;
+}
+
 class SeaItemPainter extends CustomPainter {
-  const SeaItemPainter(this.item, {this.glow = false});
+  const SeaItemPainter(this.item, {this.glow = false, this.shadow = true});
 
   final SeaItem item;
   final bool glow;
+
+  /// Sprite üretirken (tool/bake_sea_items_test.dart) gölge çizilmez.
+  final bool shadow;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -70,7 +123,7 @@ class SeaItemPainter extends CustomPainter {
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
       );
     }
-    _shadow(canvas);
+    if (shadow) _shadow(canvas);
     switch (item) {
       case SeaItem.shellLamp:
         _shellLamp(canvas);

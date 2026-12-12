@@ -107,4 +107,9 @@ def main(ids: list[str]) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    args = sys.argv[1:]
+    if "--props" in args:
+        args.remove("--props")
+        SRC = ROOT / "build" / "sea_flat"
+        DST = ROOT / "assets" / "props"
+    main(args)

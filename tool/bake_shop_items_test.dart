@@ -19,8 +19,9 @@ void main() {
       ShopItemPainter(item.id).paint(canvas, const ui.Size(px, px));
       final image = await recorder.endRecording().toImage(512, 512);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      File('${out.path}/${item.id}.png')
-          .writeAsBytesSync(data!.buffer.asUint8List());
+      File(
+        '${out.path}/${item.id}.png',
+      ).writeAsBytesSync(data!.buffer.asUint8List());
     }
   });
 }
