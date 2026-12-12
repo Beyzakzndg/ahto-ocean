@@ -71,3 +71,6 @@ app.*.map.json
 # Android build outputs
 /android/build/
 /android/app/build/
+
+# Local emulator test screenshots (large)
+/screenshots/

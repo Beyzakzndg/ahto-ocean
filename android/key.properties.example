@@ -1,0 +1,6 @@
+# Bu dosyayı android/key.properties adıyla kopyalayın ve doldurun.
+# android/key.properties .gitignore içindedir; ASLA depoya eklemeyin.
+storeFile=C:/Users/KULLANICI/.ahto-ocean-keys/ahto-upload.jks
+storePassword=
+keyAlias=ahto-upload
+keyPassword=

@@ -1,4 +1,4 @@
-package com.example.ahto_ocean
+package io.github.beyzakzndg.ahtoocean
 
 import io.flutter.embedding.android.FlutterActivity
 

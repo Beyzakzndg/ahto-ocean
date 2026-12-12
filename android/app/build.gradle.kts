@@ -1,12 +1,42 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release (upload key) imzalama bilgileri iki yerden okunur ve hiçbiri depoya
+// eklenmez:
+// 1) Yerel makinede android/key.properties (.gitignore içinde).
+// 2) GitHub Actions'ta şifreli secret'lardan gelen ortam değişkenleri.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun signingValue(propertyName: String, environmentName: String): String? =
+    keystoreProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(environmentName)?.takeIf { it.isNotBlank() }
+
+val uploadStoreFile = signingValue("storeFile", "AHTO_UPLOAD_STORE_FILE")
+val uploadStorePassword = signingValue("storePassword", "AHTO_UPLOAD_STORE_PASSWORD")
+val uploadKeyAlias = signingValue("keyAlias", "AHTO_UPLOAD_KEY_ALIAS")
+val uploadKeyPassword = signingValue("keyPassword", "AHTO_UPLOAD_KEY_PASSWORD")
+val hasUploadSigning = listOf(
+    uploadStoreFile,
+    uploadStorePassword,
+    uploadKeyAlias,
+    uploadKeyPassword,
+).all { it != null }
+// Release iş akışı bunu "true" yapar: imza bilgisi eksikse derleme debug
+// anahtarıyla imzalanmak yerine hata verir.
+val requireUploadSigning = System.getenv("AHTO_REQUIRE_RELEASE_SIGNING") == "true"
+
 android {
-    namespace = "com.example.ahto_ocean"
-    compileSdk = flutter.compileSdkVersion
+    // Google Play paket adı kalıcıdır; yayımlandıktan sonra değiştirilemez.
+    namespace = "io.github.beyzakzndg.ahtoocean"
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -15,21 +45,38 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.ahto_ocean"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        applicationId = "io.github.beyzakzndg.ahtoocean"
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        // Google Play: 31 Ağustos 2026'dan itibaren yeni uygulamalar ve
+        // güncellemeler Android 16 (API 36) hedeflemelidir.
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasUploadSigning) {
+            create("upload") {
+                storeFile = file(uploadStoreFile!!)
+                storePassword = uploadStorePassword
+                keyAlias = uploadKeyAlias
+                keyPassword = uploadKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = when {
+                hasUploadSigning -> signingConfigs.getByName("upload")
+                requireUploadSigning -> throw GradleException(
+                    "Release imzalama bilgileri eksik. AHTO_UPLOAD_STORE_FILE, " +
+                        "AHTO_UPLOAD_STORE_PASSWORD, AHTO_UPLOAD_KEY_ALIAS ve " +
+                        "AHTO_UPLOAD_KEY_PASSWORD tanımlı olmalı.",
+                )
+                // Yalnızca yerel deneme için: Google Play bu paketi kabul etmez.
+                else -> signingConfigs.getByName("debug")
+            }
         }
     }
 }

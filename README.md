@@ -86,6 +86,10 @@ adb install -r .\app-debug.apk
 
 Tablet ekranda bağlantı izni sorarsa yalnızca kendi geliştirme bilgisayarın için onay ver. Alternatif olarak APK'yı tablete kopyalayıp dosya yöneticisinden açabilirsin; Android'in istediği “bu kaynaktan uygulama yükleme” iznini yalnızca kullandığın dosya yöneticisi için geçici olarak etkinleştir. Bu debug APK Google Play yayını için imzalanmış bir release paketi değildir.
 
+## Google Play yayını
+
+Yayın hazırlığı ve kalan adımlar `PLAY_STORE_CHECKLIST.md` içindedir. Paket adı `io.github.beyzakzndg.ahtoocean`, hedef API 36'dır. İmzalı AAB, yükleme anahtarı GitHub secret'larına eklendikten sonra **Android Release AAB** iş akışıyla elle üretilir. Mağaza metinleri `store/STORE_LISTING.md`, görseller `store/graphics/`, gizlilik politikası `PRIVACY_POLICY.md` içindedir.
+
 ## Özel GitHub deposu hazırlama
 
 Bu çalışma alanı henüz bir Git deposu değildir. Depo oluşturma ve kaynak kodunu gönderme işlemleri kullanıcı onayı verilmeden yapılmaz. Onaydan sonra önerilen akış:
