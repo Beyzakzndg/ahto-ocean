@@ -1,0 +1,29 @@
+
+name: ahto_ocean
+description: "Ahto - Buyuk Okyanus Macerasi"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flame: ^1.38.2
+  flame_audio: ^2.12.2
+  material_ui: ^1.13.0
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/characters/ahto.png
+    - assets/backgrounds/coral_reef.jpg
