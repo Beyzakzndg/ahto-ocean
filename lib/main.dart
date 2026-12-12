@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/ahto_ocean_app.dart';
+import 'services/game_services.dart';
 import 'services/progress_service.dart';
 
 Future<void> main() async {
@@ -13,5 +14,6 @@ Future<void> main() async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
   final progress = await ProgressService.load();
-  runApp(AhtoOceanApp(progress: progress));
+  final services = await GameServices.load();
+  runApp(AhtoOceanApp(progress: progress, services: services));
 }

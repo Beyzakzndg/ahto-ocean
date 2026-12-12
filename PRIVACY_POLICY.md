@@ -20,8 +20,8 @@ Uygulama **hiçbir kişisel veri toplamaz, göndermez veya paylaşmaz.**
 
 Oyunun kaldığı yerden devam edebilmesi için yalnızca aşağıdaki oyun ayarları cihazın kendi depolama alanında saklanır:
 
-- Açılan ve tamamlanan oyun bölgeleri,
-- Ahto'nun Evi'ndeki eşyaların ekrandaki konumları,
+- Açılan ve tamamlanan oyunlar ile oyun altını bakiyesi (oyun içi puan; gerçek parayla ilgisi yoktur),
+- Ahto Market'ten alınan eşyalar, Ahto'nun Evi'ndeki yerleri ve Ahto'nun giydiği kıyafetler,
 - Müzik ve oyun sesi açık/kapalı tercihleri.
 
 Bu bilgiler kişisel veri değildir, cihazdan dışarı gönderilmez ve bize ulaşmaz. Android bulut yedeklemesi ve cihazdan cihaza aktarım bu Uygulama için kapatılmıştır. Uygulama kaldırıldığında bu bilgiler cihazdan silinir. Ayrıca Android ayarlarından "Depolama alanını temizle" ile istenildiği zaman silinebilir.
@@ -66,8 +66,8 @@ The App **does not collect, transmit or share any personal data.**
 
 So that play can continue where it left off, only the following game settings are stored in the device's own storage:
 
-- which game areas are unlocked and completed,
-- the on-screen positions of the items in Ahto's Home,
+- which games are unlocked and completed, and the in-game coin balance (game points only; not related to real money),
+- the items picked in Ahto Market, where they are placed in Ahto's Home and which outfit Ahto wears,
 - music and sound effect on/off preferences.
 
 This information is not personal data, never leaves the device and never reaches us. Android cloud backup and device-to-device transfer are disabled for the App. The information is deleted when the App is uninstalled, and it can be deleted at any time with "Clear storage" in Android settings.

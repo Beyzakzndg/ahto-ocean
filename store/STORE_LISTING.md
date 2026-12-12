@@ -17,7 +17,7 @@ Küçük ahtapot Ahto ile reklamsız, çevrimdışı ve sakin okyanus mini oyunl
 
 Ahto, okyanusun en meraklı küçük ahtapotu! 3–4 yaşındaki çocuklar için hazırlanan bu sakin macerada Ahto'ya deniz arkadaşlarına yardım etmesi için eşlik edin.
 
-Sekiz kısa ve farklı oyun:
+Şimdilik yedi kısa ve farklı oyun (beş dünyada yenileri hazırlanıyor):
 • Baloncuk Mercanları – Dokun, renkli baloncukları fırlat, deniz arkadaşlarını kurtar.
 • Balina Körfezi – Diş macununu fırçaya sür, orkanın dişlerini pırıl pırıl yap.
 • Kaplumbağa Adası – Yosunları çek, süngerle köpürt ve durula.
@@ -25,12 +25,17 @@ Sekiz kısa ve farklı oyun:
 • Kayıp Balıklar Vadisi – Saklanan yavruları bul, aynı renkteki annelerine götür.
 • Okyanus Mutfağı – Malzemeleri kaseye koy, karıştır ve aç arkadaşına servis et.
 • Yunus Yarış Parkuru – Ahto'yu sürükle, renkli halkalardan geç.
-• Ahto'nun Evi – Bulduğun eşyalarla Ahto'nun yuvasını süsle.
+
+Su altı kasabası:
+• Ahto Market – Oyunlarda kazanılan oyun altınıyla mobilya, oyuncak, dekorasyon, bahçe eşyası ve kıyafet al.
+• Ahto'nun Evi – Yedi odaya eşyaları sürükleyip yerleştir; Ahto uyusun, yemek yesin, banyo yapsın, oynasın, televizyonda çizgi film izlesin.
+• Giyinme Odası – Şapka, gözlük ve boyun süsleriyle Ahto'yu giydir.
 
 Küçük çocuklar için tasarlandı:
 • Süre baskısı yok, can kaybı yok, kaybetme yok.
 • Büyük dokunma alanları ve basit sürükle-bırak hareketleri.
-• Bölgeler sırayla açılır; tamamlanan her bölge istendiği kadar tekrar oynanabilir.
+• Oyunlar oyun altınıyla açılır ve hep açık kalır; altın yalnızca oynayarak kazanılır, gerçek parayla satılmaz.
+• Açlık, enerji ya da ceza göstergesi yok.
 • İlerleme yalnızca cihazda saklanır.
 
 Ebeveynler için:
@@ -56,7 +61,7 @@ Calm, ad-free offline ocean mini-games with Ahto, the friendly little octopus.
 
 Meet Ahto, the most curious little octopus in the ocean! In this calm adventure made for children aged 3–4, kids help Ahto look after friends under the sea.
 
-Eight short, varied games:
+Seven short, varied games for now (more are coming across five worlds):
 • Bubble Corals – Tap to send colourful bubbles and rescue sea friends.
 • Whale Bay – Put toothpaste on the brush and make the orca's teeth sparkle.
 • Turtle Island – Pull off seaweed, scrub with a sponge and rinse.
@@ -64,12 +69,17 @@ Eight short, varied games:
 • Lost Fish Valley – Find the hiding baby fish and bring them to their matching mothers.
 • Ocean Kitchen – Add ingredients, stir and serve a hungry friend.
 • Dolphin Race – Guide Ahto through colourful rings.
-• Ahto's Home – Decorate Ahto's cosy home with the treasures you found.
+
+An underwater town:
+• Ahto Market – Spend in-game coins earned by playing on furniture, toys, decorations, garden items and outfits.
+• Ahto's Home – Drag items into seven rooms; Ahto sleeps, eats, takes a bath, plays and watches cartoons on TV.
+• Dressing Room – Dress Ahto up with hats, glasses and neckwear.
 
 Made for little ones:
 • No timers, no lives, no losing.
 • Large touch areas and simple drag-and-drop actions.
-• Areas unlock in order; finished areas can be replayed any time.
+• Games unlock with in-game coins and stay unlocked; coins are earned only by playing and are never sold for real money.
+• No hunger, energy or penalty meters.
 • Progress is stored only on the device.
 
 For parents:

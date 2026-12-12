@@ -1,11 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/ocean_theme.dart';
 import '../../../models/ocean_region.dart';
-import '../../../services/progress_service.dart';
+import '../../../services/game_services.dart';
 import '../../../widgets/completion_card.dart';
 import '../../../widgets/game_chrome.dart';
 import '../../../widgets/ocean_backdrop.dart';
+import '../../../widgets/sea_art.dart';
 
 enum _KitchenStage { ingredients, stirring, serving, done }
 
@@ -57,7 +60,7 @@ class _OceanKitchenPageState extends State<OceanKitchenPage> {
 
   Future<void> _serve() async {
     if (_done) return;
-    await ProgressScope.of(context).completeRegion(widget.region.id);
+    await GameServicesScope.of(context).completeRegion(widget.region);
     if (mounted) {
       setState(() {
         _done = true;
@@ -69,9 +72,9 @@ class _OceanKitchenPageState extends State<OceanKitchenPage> {
   @override
   Widget build(BuildContext context) {
     const ingredientData = [
-      (Icons.grass_rounded, 'Yosun', Color(0xFF5BBE70)),
-      (Icons.circle, 'Meyve', Color(0xFFFF6D7D)),
-      (Icons.star_rounded, 'Peynir', Color(0xFFFFD153)),
+      (SeaItem.seaweedLeaf, 'Yosun', Color(0xFF5BBE70)),
+      (SeaItem.berry, 'Meyve', Color(0xFFFF6D7D)),
+      (SeaItem.cheese, 'Peynir', Color(0xFFFFC23D)),
     ];
     return Scaffold(
       body: OceanBackdrop(
@@ -96,7 +99,10 @@ class _OceanKitchenPageState extends State<OceanKitchenPage> {
                           children: [
                             Positioned.fill(
                               child: CustomPaint(
-                                painter: _KitchenPainter(_stirTravel),
+                                painter: _KitchenPainter(
+                                  _stirTravel,
+                                  _ingredients.toSet(),
+                                ),
                               ),
                             ),
                             if (_stage == _KitchenStage.ingredients)
@@ -170,7 +176,8 @@ class _OceanKitchenPageState extends State<OceanKitchenPage> {
                                   child: const _Dish(),
                                 ),
                               ),
-                            if (_stage == _KitchenStage.serving)
+                            if (_stage == _KitchenStage.serving ||
+                                _stage == _KitchenStage.done)
                               Positioned(
                                 right: 55,
                                 top: size.height * .27,
@@ -181,6 +188,7 @@ class _OceanKitchenPageState extends State<OceanKitchenPage> {
                                   builder: (context, candidates, _) =>
                                       _HungryFriend(
                                         highlighted: candidates.isNotEmpty,
+                                        fed: _done,
                                       ),
                                 ),
                               ),
@@ -217,29 +225,31 @@ class _OceanKitchenPageState extends State<OceanKitchenPage> {
 class _IngredientChip extends StatelessWidget {
   const _IngredientChip({required this.data});
 
-  final (IconData, String, Color) data;
+  final (SeaItem, String, Color) data;
 
   @override
   Widget build(BuildContext context) {
     return Material(
       color: Colors.transparent,
       child: Container(
-        width: 160,
-        height: 64,
+        width: 170,
+        height: 78,
+        padding: const EdgeInsets.only(left: 6, right: 14),
         decoration: BoxDecoration(
-          color: data.$3,
-          borderRadius: BorderRadius.circular(25),
-          border: Border.all(color: Colors.white, width: 3),
+          color: Colors.white.withValues(alpha: .92),
+          borderRadius: BorderRadius.circular(39),
+          border: Border.all(color: data.$3, width: 4),
+          boxShadow: const [BoxShadow(color: Color(0x33002D43), blurRadius: 8)],
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(data.$1, color: Colors.white, size: 32),
-            const SizedBox(width: 8),
+            SeaItemArt(data.$1, size: 66),
+            const SizedBox(width: 6),
             Text(
               data.$2,
               style: const TextStyle(
-                color: Colors.white,
+                color: OceanColors.ink,
+                fontSize: 18,
                 fontWeight: FontWeight.w900,
               ),
             ),
@@ -255,55 +265,135 @@ class _Dish extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return const Material(
       color: Colors.transparent,
-      child: Container(
+      child: SizedBox(
         width: 190,
-        height: 110,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(55),
-          border: Border.all(color: const Color(0xFF70BDD6), width: 6),
-        ),
-        child: const Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.circle, color: Color(0xFFE9B74F), size: 82),
-            Icon(Icons.grass_rounded, color: Color(0xFF4FAF64), size: 52),
-            Positioned(
-              right: 50,
-              top: 28,
-              child: Icon(Icons.circle, color: Color(0xFFFF6C76), size: 18),
-            ),
-          ],
-        ),
+        height: 130,
+        child: CustomPaint(painter: _PizzaPainter()),
       ),
     );
   }
 }
 
+/// Deniz yosunu pizzası: tabağın üstünde peynir, yosun ve meyve.
+class _PizzaPainter extends CustomPainter {
+  const _PizzaPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    canvas.drawOval(
+      Rect.fromCenter(center: c + const Offset(0, 8), width: 186, height: 108),
+      Paint()..color = const Color(0x33002D43),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: c, width: 186, height: 108),
+      Paint()..color = Colors.white,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: c, width: 186, height: 108),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..color = const Color(0xFF70BDD6),
+    );
+    final crust = Rect.fromCenter(center: c, width: 140, height: 78);
+    canvas.drawOval(
+      crust,
+      shaded(crust, const Color(0xFFF7C977), const Color(0xFFD4913E)),
+    );
+    canvas.drawOval(
+      crust.deflate(9),
+      shaded(crust, const Color(0xFFFFEA8A), const Color(0xFFF5B83A)),
+    );
+    final leaf = Paint()..color = const Color(0xFF3FAE66);
+    for (final o in const [Offset(-34, -8), Offset(18, -18), Offset(30, 10)]) {
+      canvas.drawOval(
+        Rect.fromCenter(center: c + o, width: 22, height: 11),
+        leaf,
+      );
+    }
+    final berry = Paint()..color = const Color(0xFFE8455F);
+    for (final o in const [Offset(-12, 12), Offset(6, -4), Offset(-24, -22)]) {
+      canvas.drawCircle(c + o, 7, berry);
+      canvas.drawCircle(
+        c + o + const Offset(-2, -2),
+        2,
+        Paint()..color = Colors.white70,
+      );
+    }
+    paintSparkle(canvas, c + const Offset(56, -40), 10);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PizzaPainter oldDelegate) => false;
+}
+
 class _HungryFriend extends StatelessWidget {
-  const _HungryFriend({required this.highlighted});
+  const _HungryFriend({required this.highlighted, required this.fed});
 
   final bool highlighted;
+  final bool fed;
 
   @override
   Widget build(BuildContext context) {
     return AnimatedScale(
       scale: highlighted ? 1.12 : 1,
       duration: const Duration(milliseconds: 150),
-      child: Container(
-        width: 170,
-        height: 170,
-        decoration: BoxDecoration(
-          color: const Color(0xFF87DCE5),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 5),
-        ),
-        child: const Icon(
-          Icons.sentiment_very_satisfied_rounded,
-          color: OceanColors.ink,
-          size: 105,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 200,
+            height: 200,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: highlighted ? .5 : .25),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: highlighted ? OceanColors.yellow : Colors.white,
+                width: 5,
+              ),
+            ),
+          ),
+          SeaCreatureView(
+            kind: CreatureKind.puffer,
+            color: const Color(0xFFFFB347),
+            size: 200,
+            happy: fed || highlighted,
+          ),
+          if (fed)
+            const Positioned(
+              bottom: -10,
+              child: _SpeechBubble(text: 'Mmm, nefis!'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpeechBubble extends StatelessWidget {
+  const _SpeechBubble({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: OceanColors.coral, width: 3),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: OceanColors.coral,
+          fontSize: 18,
+          fontWeight: FontWeight.w900,
         ),
       ),
     );
@@ -311,9 +401,12 @@ class _HungryFriend extends StatelessWidget {
 }
 
 class _KitchenPainter extends CustomPainter {
-  const _KitchenPainter(this.stirTravel);
+  const _KitchenPainter(this.stirTravel, this.ingredients);
 
   final double stirTravel;
+  final Set<int> ingredients;
+
+  static const _goal = 750.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -323,45 +416,146 @@ class _KitchenPainter extends CustomPainter {
       size.width,
       size.height * .28,
     );
-    canvas.drawRect(table, Paint()..color = const Color(0xFFD9A76D));
+    canvas.drawRect(
+      table,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFE4B57A), Color(0xFFC48E55)],
+        ).createShader(table),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, table.top, size.width, 8),
+      Paint()..color = const Color(0xFFF2CF9A),
+    );
     final bowl = Rect.fromCenter(
       center: Offset(size.width * .5, size.height * .56),
       width: size.width * .34,
       height: size.height * .48,
     );
-    canvas.drawOval(bowl, Paint()..color = const Color(0xFFEFFAFF));
-    canvas.drawOval(bowl.deflate(20), Paint()..color = const Color(0xFFFFD462));
-    if (stirTravel > 0) {
-      final angle = stirTravel * .03;
-      final center =
-          bowl.center +
+    canvas.drawOval(
+      bowl.shift(const Offset(0, 12)),
+      Paint()..color = const Color(0x33002D43),
+    );
+    canvas.drawOval(
+      bowl,
+      shaded(bowl, const Color(0xFFFFFFFF), const Color(0xFFB8DDEB)),
+    );
+    final inner = bowl.deflate(20);
+    final mix = (stirTravel / _goal).clamp(0.0, 1.0);
+    canvas.drawOval(
+      inner,
+      Paint()
+        ..color = Color.lerp(
+          const Color(0xFFE5F4F8),
+          const Color(0xFFFFD462),
+          ingredients.isEmpty ? 0 : .45 + mix * .55,
+        )!,
+    );
+    // Kasedeki malzemeler karıştırdıkça dönerek birbirine karışır.
+    final angle = stirTravel * .012;
+    final rnd = math.Random(4);
+    for (final id in ingredients) {
+      for (var k = 0; k < 6; k++) {
+        final a = angle + k * math.pi / 3 + id * .7 + rnd.nextDouble() * .4;
+        final rad = .18 + ((k + id) % 3) * .1;
+        final p =
+            inner.center +
+            Offset(
+              math.cos(a) * inner.width * rad,
+              math.sin(a) * inner.height * rad,
+            );
+        switch (id) {
+          case 0:
+            canvas.drawOval(
+              Rect.fromCenter(center: p, width: 26, height: 12),
+              Paint()..color = const Color(0xFF3FAE66),
+            );
+          case 1:
+            canvas.drawCircle(p, 8, Paint()..color = const Color(0xFFE8455F));
+          default:
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromCenter(center: p, width: 16, height: 14),
+                const Radius.circular(3),
+              ),
+              Paint()..color = const Color(0xFFFFE27A),
+            );
+        }
+      }
+    }
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: bowl.topCenter + Offset(-bowl.width * .18, bowl.height * .12),
+        width: bowl.width * .2,
+        height: bowl.height * .06,
+      ),
+      Paint()..color = Colors.white70,
+    );
+    if (stirTravel > 0 && mix < 1) {
+      final spoon =
+          inner.center +
           Offset(
-            mathCos(angle) * bowl.width * .18,
-            mathSin(angle) * bowl.height * .14,
+            math.cos(angle * 2.4) * inner.width * .25,
+            math.sin(angle * 2.4) * inner.height * .2,
           );
       canvas.drawLine(
-        center,
-        center - const Offset(65, 120),
+        spoon,
+        spoon - const Offset(65, 120),
         Paint()
           ..color = const Color(0xFF9B6C4C)
           ..strokeWidth = 14
           ..strokeCap = StrokeCap.round,
       );
+      canvas.drawOval(
+        Rect.fromCenter(center: spoon, width: 34, height: 22),
+        Paint()..color = const Color(0xFFB07D58),
+      );
     }
-  }
-
-  double mathCos(double value) => _trig(value, true);
-  double mathSin(double value) => _trig(value, false);
-  double _trig(double value, bool cosine) {
-    // Small local approximation keeps this painter dependency-free.
-    final wrapped = value % 6.283185307179586;
-    final shifted = cosine ? wrapped + 1.5707963267948966 : wrapped;
-    final x =
-        ((shifted + 3.141592653589793) % 6.283185307179586) - 3.141592653589793;
-    return 1.27323954 * x - .405284735 * x.abs() * x;
+    if (ingredients.length == 3) {
+      // Karıştırma ilerlemesi: kasenin etrafında dolan yıldızlı halka.
+      final ring = bowl.inflate(14);
+      canvas.drawArc(
+        ring,
+        -math.pi / 2,
+        math.pi * 2,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 10
+          ..color = Colors.white.withValues(alpha: .35),
+      );
+      canvas.drawArc(
+        ring,
+        -math.pi / 2,
+        math.pi * 2 * mix,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 10
+          ..strokeCap = StrokeCap.round
+          ..color = OceanColors.yellow,
+      );
+      if (mix >= 1) {
+        for (var i = 0; i < 6; i++) {
+          final a = i / 6 * math.pi * 2;
+          paintSparkle(
+            canvas,
+            inner.center +
+                Offset(
+                  math.cos(a) * inner.width * .4,
+                  math.sin(a) * inner.height * .4,
+                ),
+            12,
+          );
+        }
+      }
+    }
   }
 
   @override
   bool shouldRepaint(covariant _KitchenPainter oldDelegate) =>
-      oldDelegate.stirTravel != stirTravel;
+      oldDelegate.stirTravel != stirTravel ||
+      oldDelegate.ingredients.length != ingredients.length;
 }

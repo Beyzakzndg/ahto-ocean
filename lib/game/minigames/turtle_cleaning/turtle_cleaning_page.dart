@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/ocean_theme.dart';
 import '../../../models/ocean_region.dart';
-import '../../../services/progress_service.dart';
+import '../../../services/game_services.dart';
 import '../../../widgets/completion_card.dart';
 import '../../../widgets/game_chrome.dart';
 import '../../../widgets/ocean_backdrop.dart';
@@ -87,7 +87,7 @@ class _TurtleCleaningPageState extends State<TurtleCleaningPage> {
   Future<void> _finish() async {
     if (_stage == _TurtleStage.done) return;
     setState(() => _stage = _TurtleStage.done);
-    await ProgressScope.of(context).completeRegion(widget.region.id);
+    await GameServicesScope.of(context).completeRegion(widget.region);
   }
 
   @override

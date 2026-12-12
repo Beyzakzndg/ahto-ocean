@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../game/minigames/ahto_home/ahto_home_page.dart';
 import '../game/minigames/bubble_battle/bubble_battle_page.dart';
 import '../game/minigames/dolphin_race/dolphin_race_page.dart';
 import '../game/minigames/fish_rescue/fish_rescue_page.dart';
@@ -11,14 +10,9 @@ import '../game/minigames/whale_brushing/whale_brushing_page.dart';
 import '../models/ocean_region.dart';
 
 class MiniGameScreen extends StatelessWidget {
-  const MiniGameScreen({
-    super.key,
-    required this.region,
-    this.homeShortcut = false,
-  });
+  const MiniGameScreen({super.key, required this.region});
 
   final OceanRegion region;
-  final bool homeShortcut;
 
   @override
   Widget build(BuildContext context) {
@@ -30,10 +24,6 @@ class MiniGameScreen extends StatelessWidget {
       MiniGameKind.fishRescue => FishRescuePage(region: region),
       MiniGameKind.oceanKitchen => OceanKitchenPage(region: region),
       MiniGameKind.dolphinRace => DolphinRacePage(region: region),
-      MiniGameKind.ahtoHome => AhtoHomePage(
-        region: region,
-        openedFromMenu: homeShortcut,
-      ),
     };
   }
 }

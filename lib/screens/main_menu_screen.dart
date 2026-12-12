@@ -1,276 +1,300 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ocean_theme.dart';
-import '../models/ocean_region.dart';
-import '../services/progress_service.dart';
+import '../models/home_room.dart';
 import '../widgets/ahto_character.dart';
-import '../widgets/ocean_backdrop.dart';
-import '../widgets/ocean_button.dart';
-import 'adventure_map_screen.dart';
-import 'collection_screen.dart';
-import 'minigame_screen.dart';
+import '../widgets/coin_widgets.dart';
+import '../widgets/dressed_ahto.dart';
+import '../widgets/settings_dialog.dart';
+import '../widgets/town_art.dart';
+import 'house_screen.dart';
+import 'market_screen.dart';
+import 'worlds_screen.dart';
 
-class MainMenuScreen extends StatelessWidget {
+/// Ana menü: hareketli bir su altı kasabası. Her bina bir bölüme açılır.
+class MainMenuScreen extends StatefulWidget {
   const MainMenuScreen({super.key});
 
-  void _open(BuildContext context, Widget page) {
+  @override
+  State<MainMenuScreen> createState() => _MainMenuScreenState();
+}
+
+class _MainMenuScreenState extends State<MainMenuScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 60),
+  )..repeat();
+
+  double get _t => _clock.value * 60;
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  void _open(Widget page) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
   @override
   Widget build(BuildContext context) {
-    final progress = ProgressScope.of(context);
     return Scaffold(
-      body: OceanBackdrop(
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxHeight < 620;
-              return Stack(
-                children: [
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth;
+          final h = constraints.maxHeight;
+          final buildingH = h * .5;
+          final specs = [
+            (
+              TownBuilding.gameWorld,
+              'Oyun Dünyası',
+              const Key('world_button'),
+              .015,
+              .29,
+              const Color(0xFFE0607A),
+              () => _open(const WorldsScreen()),
+            ),
+            (
+              TownBuilding.market,
+              'Ahto Market',
+              const Key('market_button'),
+              .275,
+              .22,
+              const Color(0xFFFF6F61),
+              () => _open(const MarketScreen()),
+            ),
+            (
+              TownBuilding.home,
+              "Ahto'nun Evi",
+              const Key('home_button'),
+              .5,
+              .23,
+              const Color(0xFFF08A68),
+              () => _open(const HouseScreen()),
+            ),
+            (
+              TownBuilding.dressing,
+              'Giyinme Odası',
+              const Key('dressing_button'),
+              .74,
+              .245,
+              const Color(0xFF9C6AD6),
+              () => _open(const HouseScreen(initialRoom: HomeRoom.dressing)),
+            ),
+          ];
+          return AnimatedBuilder(
+            animation: _clock,
+            builder: (context, _) => Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(painter: TownBackdropPainter(_t)),
+                ),
+                for (final (i, s) in specs.indexed)
                   Positioned(
-                    left: 28,
-                    top: 15,
-                    child: _TitleMark(compact: compact),
+                    left: w * s.$4,
+                    width: w * s.$5,
+                    bottom: h * .09,
+                    height: buildingH,
+                    child: _BuildingButton(
+                      key: s.$3,
+                      building: s.$1,
+                      label: s.$2,
+                      color: s.$6,
+                      t: _t + i * 1.3,
+                      onTap: s.$7,
+                    ),
                   ),
-                  Positioned(
-                    left: constraints.maxWidth * .23,
-                    top: constraints.maxHeight * .19,
-                    bottom: compact ? 10 : 35,
-                    child: AhtoCharacter(
-                      size: (constraints.maxHeight * .66).clamp(260, 520),
+                // Ahto kasabanın üstünde süzülür.
+                Positioned(
+                  left: w * .37,
+                  top: h * .1,
+                  child: IgnorePointer(
+                    child: DressedAhto(
+                      size: h * .33,
+                      mood: AhtoMood.swim,
                       heroTag: 'ahto',
                     ),
                   ),
-                  Positioned(
-                    right: 34,
-                    top: compact ? 24 : 52,
-                    bottom: compact ? 18 : 34,
-                    width: (constraints.maxWidth * .34).clamp(320, 455),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          OceanButton(
-                            key: const Key('play_button'),
-                            label: 'Oyna',
-                            icon: Icons.play_arrow_rounded,
-                            color: OceanColors.coral,
-                            compact: compact,
-                            onPressed: () {
-                              final next = oceanRegions.firstWhere(
-                                (region) =>
-                                    region.id == progress.unlockedRegion,
-                              );
-                              _open(context, MiniGameScreen(region: next));
-                            },
-                          ),
-                          const SizedBox(height: 13),
-                          OceanButton(
-                            key: const Key('map_button'),
-                            label: 'Macera Haritası',
-                            icon: Icons.map_rounded,
-                            color: const Color(0xFF3CB9D1),
-                            compact: compact,
-                            onPressed: () =>
-                                _open(context, const AdventureMapScreen()),
-                          ),
-                          const SizedBox(height: 13),
-                          OceanButton(
-                            label: "Ahto'nun Evi",
-                            icon: Icons.home_rounded,
-                            color: const Color(0xFFFFA63E),
-                            compact: compact,
-                            onPressed: () => _open(
-                              context,
-                              MiniGameScreen(
-                                region: oceanRegions.last,
-                                homeShortcut: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 13),
-                          OceanButton(
-                            label: 'Hazine Koleksiyonu',
-                            icon: Icons.diamond_rounded,
-                            color: const Color(0xFF9C78D6),
-                            compact: compact,
-                            onPressed: () =>
-                                _open(context, const CollectionScreen()),
-                          ),
-                          const SizedBox(height: 13),
-                          OceanButton(
-                            label: 'Ses Ayarları',
-                            icon: Icons.volume_up_rounded,
-                            color: const Color(0xFF62B870),
-                            compact: compact,
-                            onPressed: () =>
-                                _showSoundSettings(context, progress),
-                          ),
-                        ],
+                ),
+                Positioned(left: 24, top: 18, child: const _TitleMark()),
+                Positioned(
+                  right: 24,
+                  top: 18,
+                  child: Row(
+                    children: [
+                      const CoinCounter(),
+                      const SizedBox(width: 14),
+                      _RoundButton(
+                        key: const Key('settings_button'),
+                        icon: Icons.settings_rounded,
+                        label: 'Ayarlar',
+                        onTap: () => showSettingsDialog(context),
                       ),
-                    ),
+                    ],
                   ),
-                  Positioned(
-                    left: 25,
-                    bottom: 19,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .88),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Text(
-                        '${progress.completedRegions.length}/8 macera tamamlandı  •  ${progress.treasureCount} hazine',
-                        style: const TextStyle(
-                          color: OceanColors.ink,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _BuildingButton extends StatefulWidget {
+  const _BuildingButton({
+    super.key,
+    required this.building,
+    required this.label,
+    required this.color,
+    required this.t,
+    required this.onTap,
+  });
+
+  final TownBuilding building;
+  final String label;
+  final Color color;
+  final double t;
+  final VoidCallback onTap;
+
+  @override
+  State<_BuildingButton> createState() => _BuildingButtonState();
+}
+
+class _BuildingButtonState extends State<_BuildingButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _pressed ? .93 : 1,
+          duration: const Duration(milliseconds: 120),
+          child: Column(
+            children: [
+              Expanded(
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: TownBuildingPainter(widget.building, widget.t),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: widget.color,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: Colors.white, width: 4),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x44002840), blurRadius: 10),
+                  ],
+                ),
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w900,
                   ),
-                ],
-              );
-            },
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
 
-  Future<void> _showSoundSettings(
-    BuildContext context,
-    ProgressService progress,
-  ) async {
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: OceanColors.cream,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-        title: const Text('Ses Ayarları', textAlign: TextAlign.center),
-        content: SizedBox(
-          width: 390,
-          child: AnimatedBuilder(
-            animation: progress,
-            builder: (context, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _SoundSwitch(
-                  label: 'Arka plan müziği',
-                  icon: Icons.music_note_rounded,
-                  value: progress.musicEnabled,
-                  onChanged: progress.setMusicEnabled,
-                ),
-                const SizedBox(height: 12),
-                _SoundSwitch(
-                  label: 'Oyun sesleri',
-                  icon: Icons.graphic_eq_rounded,
-                  value: progress.effectsEnabled,
-                  onChanged: progress.setEffectsEnabled,
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Türkçe seslendirme dosyaları henüz eklenmedi.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: OceanColors.ocean,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 62,
+          height: 62,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .94),
+            shape: BoxShape.circle,
+            border: Border.all(color: OceanColors.aqua, width: 4),
+            boxShadow: const [
+              BoxShadow(color: Color(0x33003B55), blurRadius: 12),
+            ],
           ),
+          child: Icon(icon, color: OceanColors.ocean, size: 34),
         ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          FilledButton.icon(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.check_rounded),
-            label: const Text('Tamam'),
-          ),
-        ],
       ),
     );
   }
 }
 
 class _TitleMark extends StatelessWidget {
-  const _TitleMark({required this.compact});
-
-  final bool compact;
+  const _TitleMark();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: compact ? 255 : 330,
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 17 : 24,
-        vertical: compact ? 10 : 16,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: .9),
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(26),
         border: Border.all(color: Colors.white, width: 3),
-        boxShadow: const [BoxShadow(color: Color(0x33003B55), blurRadius: 20)],
+        boxShadow: const [BoxShadow(color: Color(0x33003B55), blurRadius: 16)],
       ),
-      child: Column(
+      child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'AHTO',
             style: TextStyle(
               color: OceanColors.coral,
-              fontSize: compact ? 36 : 52,
+              fontSize: 40,
               height: .9,
               fontWeight: FontWeight.w900,
               letterSpacing: 3,
             ),
           ),
-          const SizedBox(height: 5),
+          SizedBox(height: 3),
           Text(
-            'BÜYÜK OKYANUS MACERASI',
+            'OKYANUS KASABASI',
             style: TextStyle(
               color: OceanColors.ocean,
-              fontSize: compact ? 12 : 15,
+              fontSize: 13,
               fontWeight: FontWeight.w900,
               letterSpacing: 1.1,
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SoundSwitch extends StatelessWidget {
-  const _SoundSwitch({
-    required this.label,
-    required this.icon,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: SwitchListTile(
-        value: value,
-        onChanged: onChanged,
-        secondary: Icon(icon, color: OceanColors.coral, size: 32),
-        title: Text(label, style: const TextStyle(fontWeight: FontWeight.w900)),
       ),
     );
   }

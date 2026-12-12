@@ -1,11 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/ocean_theme.dart';
 import '../../../models/ocean_region.dart';
-import '../../../services/progress_service.dart';
+import '../../../services/game_services.dart';
 import '../../../widgets/completion_card.dart';
 import '../../../widgets/game_chrome.dart';
 import '../../../widgets/ocean_backdrop.dart';
+import '../../../widgets/sea_art.dart';
 
 class FishRescuePage extends StatefulWidget {
   const FishRescuePage({super.key, required this.region});
@@ -30,7 +33,7 @@ class _FishRescuePageState extends State<FishRescuePage> {
     if (_rescued.contains(id)) return;
     setState(() => _rescued.add(id));
     if (_rescued.length == 3) {
-      await ProgressScope.of(context).completeRegion(widget.region.id);
+      await GameServicesScope.of(context).completeRegion(widget.region);
       if (mounted) setState(() => _done = true);
     }
   }
@@ -58,25 +61,28 @@ class _FishRescuePageState extends State<FishRescuePage> {
                         children: [
                           for (var i = 0; i < 3; i++)
                             Positioned(
-                              left: 70 + i * 150,
-                              top: 90 + (i.isOdd ? height * .27 : 0),
+                              left: 60 + i * 165,
+                              top: 90 + (i.isOdd ? height * .3 : 0),
                               child: _revealed.contains(i)
                                   ? (_rescued.contains(i)
                                         ? const SizedBox(
-                                            width: 115,
-                                            height: 115,
+                                            width: 130,
+                                            height: 130,
                                           )
                                         : Draggable<int>(
                                             data: i,
                                             feedback: _Fish(
                                               color: _colors[i],
-                                              size: 105,
+                                              size: 110,
                                             ),
                                             childWhenDragging: const SizedBox(
-                                              width: 115,
-                                              height: 115,
+                                              width: 130,
+                                              height: 130,
                                             ),
-                                            child: _Fish(color: _colors[i]),
+                                            child: _Fish(
+                                              color: _colors[i],
+                                              size: 130,
+                                            ),
                                           ))
                                   : GestureDetector(
                                       onTap: () =>
@@ -88,8 +94,8 @@ class _FishRescuePageState extends State<FishRescuePage> {
                             ),
                           for (var i = 0; i < 3; i++)
                             Positioned(
-                              right: 65,
-                              top: 42 + i * (height - 70) / 3,
+                              right: 40,
+                              top: 50 + i * (height - 70) / 3,
                               child: DragTarget<int>(
                                 onWillAcceptWithDetails: (details) =>
                                     details.data == i,
@@ -136,38 +142,68 @@ class _FishRescuePageState extends State<FishRescuePage> {
   }
 }
 
-class _HidingPlace extends StatelessWidget {
+class _HidingPlace extends StatefulWidget {
   const _HidingPlace({required this.index});
 
   final int index;
 
   @override
+  State<_HidingPlace> createState() => _HidingPlaceState();
+}
+
+class _HidingPlaceState extends State<_HidingPlace>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _wiggle = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: 1700 + widget.index * 300),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _wiggle.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final icons = [
-      Icons.filter_vintage_rounded,
-      Icons.grass_rounded,
-      Icons.waves_rounded,
-    ];
-    final colors = [
-      const Color(0xFFFF7A68),
-      const Color(0xFF4CAA70),
-      const Color(0xFFFFAA7A),
-    ];
-    return Container(
-      width: 120,
-      height: 120,
-      decoration: BoxDecoration(
-        color: colors[index].withValues(alpha: .88),
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 4),
+    const places = [SeaItem.coralBush, SeaItem.seaweed, SeaItem.clam];
+    return AnimatedBuilder(
+      animation: _wiggle,
+      builder: (context, child) {
+        // Saklanan yavru arada bir saklandığı yeri kıpırdatır: bir ipucu.
+        final v = _wiggle.value;
+        final shake = v > .8 ? math.sin(v * 60) * .07 : 0.0;
+        return Transform.rotate(
+          angle: shake,
+          alignment: Alignment.bottomCenter,
+          child: child,
+        );
+      },
+      child: SizedBox(
+        width: 130,
+        height: 130,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned(
+              right: 4,
+              top: 30,
+              child: SeaCreatureView(
+                kind: CreatureKind.fish,
+                color: _FishRescuePageState._colors[widget.index],
+                size: 46,
+              ),
+            ),
+            SeaItemArt(places[widget.index], size: 130),
+          ],
+        ),
       ),
-      child: Icon(icons[index], color: Colors.white, size: 70),
     );
   }
 }
 
 class _Fish extends StatelessWidget {
-  const _Fish({required this.color, this.size = 115});
+  const _Fish({required this.color, this.size = 100});
 
   final Color color;
   final double size;
@@ -176,11 +212,7 @@ class _Fish extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.transparent,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(painter: _FishPainter(color)),
-      ),
+      child: SeaCreatureView(kind: CreatureKind.fish, color: color, size: size),
     );
   }
 }
@@ -202,78 +234,61 @@ class _MotherFish extends StatelessWidget {
       scale: highlighted ? 1.12 : 1,
       duration: const Duration(milliseconds: 150),
       child: Container(
-        width: 165,
-        height: 105,
+        width: 250,
+        height: 150,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .9),
-          borderRadius: BorderRadius.circular(50),
-          border: Border.all(color: color, width: 5),
+          color: Colors.white.withValues(alpha: highlighted ? .55 : .3),
+          borderRadius: BorderRadius.circular(75),
+          border: Border.all(
+            color: highlighted ? OceanColors.yellow : color,
+            width: 5,
+          ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            SizedBox(
-              width: 90,
-              height: 85,
-              child: CustomPaint(painter: _FishPainter(color)),
+            Positioned(
+              right: 0,
+              top: -10,
+              child: SeaCreatureView(
+                kind: CreatureKind.fish,
+                color: color,
+                size: 170,
+                happy: happy,
+              ),
             ),
-            Icon(
-              happy ? Icons.favorite_rounded : Icons.add_circle_outline_rounded,
-              color: happy ? OceanColors.coral : color,
-              size: 35,
-            ),
+            // Kurtarılan yavru annesinin yanında mutlulukla yüzer.
+            if (happy)
+              Positioned(
+                left: 6,
+                top: 40,
+                child: SeaCreatureView(
+                  kind: CreatureKind.fish,
+                  color: color,
+                  size: 78,
+                  happy: true,
+                ),
+              )
+            else
+              Positioned(
+                left: 22,
+                top: 48,
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: .9),
+                      width: 3,
+                    ),
+                  ),
+                  child: Icon(Icons.add_rounded, color: color, size: 34),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
-}
-
-class _FishPainter extends CustomPainter {
-  const _FishPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final body = Rect.fromCenter(
-      center: Offset(size.width * .48, size.height * .5),
-      width: size.width * .63,
-      height: size.height * .42,
-    );
-    canvas.drawOval(body, Paint()..color = color);
-    final tail = Path()
-      ..moveTo(size.width * .72, size.height * .5)
-      ..lineTo(size.width * .96, size.height * .28)
-      ..lineTo(size.width * .96, size.height * .72)
-      ..close();
-    canvas.drawPath(tail, Paint()..color = color.withValues(alpha: .9));
-    canvas.drawCircle(
-      Offset(size.width * .28, size.height * .43),
-      size.width * .055,
-      Paint()..color = Colors.white,
-    );
-    canvas.drawCircle(
-      Offset(size.width * .275, size.height * .43),
-      size.width * .026,
-      Paint()..color = OceanColors.ink,
-    );
-    canvas.drawArc(
-      Rect.fromCenter(
-        center: Offset(size.width * .3, size.height * .55),
-        width: size.width * .16,
-        height: size.height * .12,
-      ),
-      0,
-      2.7,
-      false,
-      Paint()
-        ..color = OceanColors.ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _FishPainter oldDelegate) => false;
 }

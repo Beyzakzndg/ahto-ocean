@@ -151,3 +151,67 @@ Ayrıntılı durum: `PLAY_STORE_CHECKLIST.md`.
 - Yeni paket adıyla APK/AAB derlemesi ve emülatör testi (push ve Actions çalıştırması gerekiyor).
 - Yükleme anahtarı, GitHub secret'ları, imzalı AAB.
 - Telefon ekran görüntüleri; gizlilik politikası yer tutucuları ve URL'si; Play Console adımları.
+
+---
+
+## Oturum 5 – V3 Aşama 1 ve Aşama 2 (12 Aralık 2026)
+
+### Önce: oturum 4 sonrası yarım kalan iyileştirmeler (korundu)
+
+- 02e701d CI çalıştırması **başarısız** oldu, ama sebep kod değildi: Gradle, Maven Central'dan `429 Too Many Requests` aldı. Format, analyze ve testler CI'da geçti. Yeni push olmadığı için APK yeniden derlenmedi.
+- Yeni `sea_art.dart`: çizilmiş oyun nesneleri ve deniz canlıları; yanlış Material ikonları kaldırıldı (koleksiyon, balık kurtarma, mutfak).
+- Ahto ruh halleri (`AhtoMood`: idle/swim/happy/celebrate). Kutlama kartı gecikmeli açılıyor: önce sahnede ödül anı ve konfeti, sonra kart.
+- Balina oyunu yeniden yazıldı: orka çizimi, iki sıra diş, solan kir lekeleri, durulamada tek tek patlayan köpükler, aşama geçişi için parmağı kaldırmak gerekiyor.
+- Mutfak: çizilmiş malzemeler, kasede karışan malzemeler, karıştırma halkası, sevinen balon balığı arkadaş.
+- Telefon uyumluluğu: `CompactScreenScaler`, kısa ekranlarda uygulamayı 640 px yükseklikte çizip orantılı küçültüyor.
+- **Yapılmadı:** kaplumbağa yeniden yazımı, Baloncuk Savaşı çeşitlendirmesi, hazine avı sürprizleri (Aşama 4'e kaldı).
+
+### Aşama 1 – merkezi ekonomi, kayıt, kilitler, ana menü
+
+- `SaveStore` (`ahto_save_v2`): tüm ilerleme tek JSON kayıtta. Her işlem bir taslak kopyada yapılıp tek yazımla kaydediliyor; yazma başarısız olursa değişiklik kalmıyor. Bozuk kayıt güvenle temiz kayda dönüyor.
+- `EconomyService`: ilk bitirme 200, tekrar 100, son oynanandan farklı oyunu tekrar oynayınca 150 altın. Yeni oyuncuya 100 hoş geldin altını.
+- `UnlockService`: ilk oyun (Baloncuk Savaşı) ücretsiz. Diğerlerinin fiyatı dünyaya göre 150–220. Kilit açma ve altın düşme aynı kayıtta. "Yakında" oyunlar açılamaz.
+- `InventoryService`: satın alma, oda yerleşimi, envantere geri alma, kıyafet giyme.
+- `monetization.dart`: ödüllü video, satın alma ve ebeveyn kapısı için yalnızca soyut arayüz. Varsayılan uygulamalar kapalı, `MonetizationPolicy.enabled = false`, SDK eklenmedi.
+- v1 kayıt taşıma: açık ve tamamlanan bölgeler oyunlara dönüşüyor, her tamamlanan bölge için 200 altın veriliyor, eski ev süsleri envantere ve salona aktarılıyor. Taşıma bir kez yapılıyor (testli).
+- Katalog: 5 dünya × 10 oyun = 50 kayıt. **Bugün oynanabilen 7 oyun**: Baloncuk Savaşı, Balık Kurtarma, Balina Diş Fırçalama, Kaplumbağa Banyosu, Batık Gemi Keşfi, Yunus Yarışı, Pizza Yapma. **Kalan 43 oyun yapılmadı**: "Yakında" olarak gri gösteriliyor, sahte ekran açılmıyor.
+- Ana menü: animasyonlu su altı kasabası. Dört bina (Oyun Dünyası, Ahto Market, Ahto'nun Evi, Giyinme Odası), kıyafetli yüzen Ahto, üstte altın sayacı ve ayarlar.
+- Oyun Dünyası → dünya kartları → 10 oyunluk ızgara. Kilitli oyunda fiyat; Ahto'lu çocuk dostu açma, yetersiz altın ve "yakında" pencereleri.
+- Kutlama kartı kazanılan altını gösteriyor (`+200 altın`).
+- Eski macera haritası ve eski ev mini oyunu kaldırıldı; işlevleri yeni dünya ekranlarına ve yeni eve taşındı. Hazine koleksiyonu Oyun Dünyası'ndan açılıyor.
+
+### Aşama 2 – Ahto Market, envanter, yeni ev
+
+- Market: 6 kategori, **67 eşya**. Her eşyanın kodla çizilmiş özgün görseli, fiyatı (70–280), kimliği ve sahiplik durumu var. Yetersiz altında Ahto kaç altın eksik olduğunu söylüyor. Satın aldıktan sonra "Eve git" ya da "Giydir" seçilebiliyor.
+- Ev: 7 oda (Salon, Yatak Odası, Mutfak, Banyo, Oyun Odası, Bahçe, Giyinme Odası).
+  - Envanter tepsisinden sürükle-bırakla yerleştirme; eşyayı sürükleyip taşıma; tepsiye geri sürükleyince envantere dönüyor; yerleşim kalıcı.
+  - Ahto dokunulan yere yüzüyor. Eşyaya dokununca yanına gidip uyuyor (yatak/koltuk), yemek yiyor (masa/ocak/buzdolabı), banyo yapıyor (küvet/ördek/fıskiye), oynuyor, müzik dinliyor ya da TV izliyor.
+  - TV yalnızca uygulama içinde çizilen çevrimdışı mini çizgi filmi oynatıyor.
+  - Açlık, sağlık ya da mutluluk cezası yok.
+- Giyinme odası: aynanın önünde Ahto, şapka/gözlük/boyun bölmeleri. Giyilen kıyafetler kasabada, evde ve pencerelerde Ahto'nun üstünde görünüyor.
+
+### Doğrulama
+
+| Kontrol | Sonuç |
+|---|---|
+| `dart format` | uygulandı |
+| `flutter analyze` | 0 sorun |
+| `flutter test --no-test-assets` | 23/23 geçti |
+
+Yeni testler:
+- `economy_test.dart` (8): ödül aralığı, kilit, market, kalıcılık, v1 taşıma, bozuk kayıt, para kazanma altyapısının kapalı olması.
+- `catalog_test.dart` (3): 50 oyun, 7 oynanabilir oyun, ≥60 eşyanın her birinin çizimi var.
+- `widget_test.dart` (6): kasaba, dünyalar, market kategorileri ve 7 oda; hem tablet (1280×800) hem telefon (869×411) boyutunda, taşma olmadan.
+
+Görsel kontrol: ekranlar geçici bir test ile PNG olarak çizilip incelendi; geçici test silindi.
+- Bulunan ve düzeltilen sorunlar: envanter tepsisi 18 px taşması, "Sende var" etiketi taşması, konuşma balonunun Ahto'nun yüzünü kapatması, giyinme odasında pencere.
+- Bu görüntüler test yazı tipiyle (kutu harfler) çizildiği için mağaza ekran görüntüsü olarak kullanılamaz.
+
+### Tamamlanmayanlar / bilinenler
+
+- **Cihazda test edilmedi.** Yerelde APK derlenemiyor (impellerc engeli). Yeni APK için GitHub'a push gerekiyor; kullanıcı onayı bekleniyor.
+- Aşama 3 (müzik, efekt, Türkçe ses) başlamadı; projede hiç ses dosyası yok.
+- Aşama 4 kalanları: kaplumbağa, Baloncuk Savaşı, hazine avı iyileştirmeleri.
+- Aşama 5: 43 yeni oyun.
+- Gerçek sprite'lar üretilmedi (bkz. `ASSET_PLAN.md`). Bugünkü tüm yeni görseller kodla çizim.
+- `store/graphics/screenshots` eski sürümden. Yeni menü, market ve ev için gerçek cihaz ekran görüntüleri gerekiyor.

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ class OceanBackdrop extends StatefulWidget {
     this.child,
     this.depth = 0,
     this.backgroundImage,
+    this.softenImage = false,
   });
 
   /// Okyanus resif görseli. Verildiğinde çizilen zemin yerine bu görsel
@@ -19,6 +21,10 @@ class OceanBackdrop extends StatefulWidget {
   final Widget? child;
   final double depth;
   final String? backgroundImage;
+
+  /// Görseli bulanıklaştırıp koyulaştırır; üzerinde kart ve yazı olan
+  /// ekranlarda (harita, koleksiyon) arka planın dikkati dağıtmaması için.
+  final bool softenImage;
 
   @override
   State<OceanBackdrop> createState() => _OceanBackdropState();
@@ -59,6 +65,39 @@ class _OceanBackdropState extends State<OceanBackdrop>
       child: widget.child,
     );
     if (image == null) return animated;
+    if (widget.softenImage) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          const ColoredBox(color: Color(0xFF087A9E)),
+          ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+            child: Image.asset(
+              image,
+              fit: BoxFit.cover,
+              color: const Color(0x8A0A5F8C),
+              colorBlendMode: BlendMode.srcATop,
+              errorBuilder: (context, error, stackTrace) =>
+                  const SizedBox.shrink(),
+            ),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x55034A73),
+                  Color(0x22034A73),
+                  Color(0x88023A5C),
+                ],
+              ),
+            ),
+          ),
+          animated,
+        ],
+      );
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
         color: const Color(0xFF087A9E),

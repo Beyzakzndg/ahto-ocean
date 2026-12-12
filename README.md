@@ -36,7 +36,9 @@ flutter run -d emulator-5554
 ## Oyun içeriği
 
 - Animasyonlu, katmanlı okyanus ana menüsü
-- Kayıtlı sekiz bölgeli macera haritası ve sıralı bölüm kilitleri
+- Animasyonlu su altı kasabası ana menüsü: Oyun Dünyası, Ahto Market, Ahto'nun Evi, Giyinme Odası
+- 5 dünya × 10 oyunluk katalog (7'si oynanabilir, diğerleri "Yakında"), oyun altını ekonomisi ve kalıcı kilitler
+- 67 eşyalı Ahto Market, envanter, 7 odalı ev ve kıyafetler
 - Flame oyun döngülü, beş baloncuk gücü ve üç dalgalı Baloncuk Savaşı
 - Hareket/temas hesabıyla balina diş fırçalama
 - Yosun çekme, süngerle ovalama ve durulamalı kaplumbağa temizliği
@@ -48,7 +50,7 @@ flutter run -d emulator-5554
 
 ## Varlıklar ve ses
 
-Özgün Ahto karakter görseli `assets/characters/ahto.png` içindedir ve `pubspec.yaml` üzerinden uygulamaya eklenir. Ana menü, yarış ve ev ekranlarında kullanılır. Özgün resif sahnesi `assets/backgrounds/coral_reef.jpg` macera haritası ve koleksiyon ekranının arka planıdır. Üretilmesi gereken diğer görseller ve promptları `ASSETS.md` içindedir.
+Özgün Ahto karakter görseli `assets/characters/ahto.png` içindedir ve `pubspec.yaml` üzerinden uygulamaya eklenir. Ana menü, yarış ve ev ekranlarında kullanılır. Özgün resif sahnesi `assets/backgrounds/coral_reef.jpg` oyun dünyası ve koleksiyon ekranlarının bulanıklaştırılmış arka planıdır. Market eşyaları, kasaba binaları ve deniz canlıları kodla çizilir (`lib/widgets/shop_item_art.dart`, `town_art.dart`, `sea_art.dart`); üretilecek sprite'lar `ASSET_PLAN.md` içindedir. Üretilmesi gereken diğer görseller ve promptları `ASSETS.md` içindedir.
 
 Türkçe seslendirme, müzik ve efekt dosyaları henüz mevcut değildir. İlgili klasörler hazırlanmıştır; uygulama bu dosyaları varmış gibi raporlamaz veya olmayan dosyaları oynatmaya çalışmaz.
 

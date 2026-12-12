@@ -22,7 +22,7 @@ Bu listedeki hiçbir adım uygulamayı yayımlamaz veya ücret ödemez. Gelişti
 | ✅ | Gereksiz izin yok | Release manifestinde yalnızca AndroidX'in uygulamaya özel, imza düzeyindeki `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` izni var; kullanıcıya gösterilmez. `INTERNET` yalnızca debug/profile derlemelerinde Flutter araçları için bulunur. |
 | ✅ | İzin koruması | `android/app/src/release/AndroidManifest.xml`, bir eklenti eklese bile ağ, reklam kimliği (`AD_ID`), konum, kamera, mikrofon ve depolama izinlerini release paketinden çıkarır. |
 | ✅ | Yedekleme kapalı | `allowBackup=false` ve `data_extraction_rules.xml`; ilerleme cihazdan çıkmaz. |
-| ✅ | Veri toplama yok | `lib/` içinde ağ, analiz, reklam, takip veya dış bağlantı kodu yok. Kalıcı veri yalnızca `SharedPreferences`: bölge ilerlemesi, ev eşyası konumları, ses tercihleri. |
+| ✅ | Veri toplama yok | `lib/` içinde ağ, analiz, reklam, takip veya dış bağlantı kodu yok. Kalıcı veri yalnızca `SharedPreferences`: tek JSON kayıt (`ahto_save_v2`: oyun altını, kilitler, tamamlamalar, envanter, ev yerleşimi, kıyafetler) ve ses tercihleri. Reklam/ödeme altyapısı yalnızca soyut arayüz; SDK yok, `MonetizationPolicy.enabled = false`. |
 | ✅ | Reklam / satın alma SDK'sı yok | Doğrudan bağımlılıklar: `flame`, `flame_audio`, `material_ui`, `shared_preferences`. `flame_audio` şu an kodda kullanılmıyor; dolaylı `http` paketi internet izni olmadığı için bağlanamaz. |
 | ✅ | Gizlilik politikası metni | `PRIVACY_POLICY.md` (TR + EN), gerçek davranışa göre. |
 | 🟡 | Politika yer tutucuları | `[GELİŞTİRİCİ ADI]`, `[İLETİŞİM E-POSTASI]`, `[YAYIN TARİHİ]` doldurulmalı. |
