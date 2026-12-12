@@ -199,18 +199,34 @@ abstract final class GameCatalog {
       ),
   ];
 
+  static const bigRaceId = 'special_big_race';
+
+  /// Dört karakterin birlikte yarıştığı özel oyun: dünyaların dışında,
+  /// her zaman açık ve ücretsizdir.
+  static const bigRace = GameInfo(
+    id: bigRaceId,
+    world: GameWorld.funPark,
+    title: 'Büyük Okyanus Yarışı',
+    price: 0,
+    kind: MiniGameKind.bigRace,
+    art: SeaItem.toyDolphin,
+  );
+
+  /// Dünyalardaki 50 oyun ve özel oyunlar.
+  static final List<GameInfo> all = [...games, bigRace];
+
   static List<GameInfo> inWorld(GameWorld world) =>
       games.where((g) => g.world == world).toList();
 
   static GameInfo? byId(String id) {
-    for (final g in games) {
+    for (final g in all) {
       if (g.id == id) return g;
     }
     return null;
   }
 
   static GameInfo? forKind(MiniGameKind kind) {
-    for (final g in games) {
+    for (final g in all) {
       if (g.kind == kind) return g;
     }
     return null;

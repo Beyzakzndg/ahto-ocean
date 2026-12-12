@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ocean_theme.dart';
+import '../models/voice_lines.dart';
+import '../services/audio_service.dart';
 import '../models/game_catalog.dart';
 import '../services/game_services.dart';
 import '../services/unlock_service.dart';
@@ -9,7 +13,9 @@ import '../widgets/coin_widgets.dart';
 import '../widgets/friendly_dialog.dart';
 import '../widgets/game_chrome.dart';
 import '../widgets/ocean_backdrop.dart';
+import '../models/sea_friend.dart';
 import '../widgets/sea_art.dart';
+import '../widgets/sea_friend_sprite.dart';
 import 'collection_screen.dart';
 import 'minigame_screen.dart';
 
@@ -20,53 +26,167 @@ class WorldsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final services = GameServicesScope.of(context);
-    return Scaffold(
-      body: OceanBackdrop(
-        depth: 1.5,
-        backgroundImage: OceanBackdrop.reefImage,
-        softenImage: true,
-        child: Column(
-          children: [
-            GameTopBar(
-              title: 'Oyun Dünyası',
-              subtitle: 'Bir dünya seç; oyunları bitirerek altın kazan',
-              trailing: Row(
-                children: [
-                  _SmallButton(
-                    label: 'Hazinelerim',
-                    art: SeaItem.goldCoins,
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const CollectionScreen(),
+    return SectionAudio(
+      track: MusicTrack.play,
+      voice: VoiceLines.worlds,
+      child: Scaffold(
+        body: OceanBackdrop(
+          depth: 1.5,
+          backgroundImage: OceanBackdrop.reefImage,
+          softenImage: true,
+          child: Column(
+            children: [
+              GameTopBar(
+                title: 'Oyun Dünyası',
+                subtitle: 'Bir dünya seç; oyunları bitirerek altın kazan',
+                trailing: Row(
+                  children: [
+                    _SmallButton(
+                      label: 'Hazinelerim',
+                      art: SeaItem.goldCoins,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CollectionScreen(),
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 12),
+                    const CoinCounter(compact: true),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(28, 26, 28, 26),
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(right: 22),
+                      child: BigRaceCard(),
+                    ),
+                    for (final world in GameWorld.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 22),
+                        child: _WorldCard(
+                          world: world,
+                          unlocked: services.unlocks.unlockedInWorld(world),
+                          playable: GameCatalog.inWorld(
+                            world,
+                          ).where((g) => g.playable).length,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dört karakterin yarıştığı özel oyunun kartı (her zaman açık).
+class BigRaceCard extends StatelessWidget {
+  const BigRaceCard({super.key});
+
+  static Future<void> open(BuildContext context) {
+    AudioService.instance.play(Sfx.swoosh);
+    GameServicesScope.of(context).beginGame();
+    return Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MiniGameScreen(region: GameCatalog.bigRace.region!),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: GameCatalog.bigRace.title,
+      child: GestureDetector(
+        key: const Key('big_race_card'),
+        onTap: () => open(context),
+        child: Container(
+          width: 330,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF8BE3F7), Color(0xFF2F8FD8)],
+            ),
+            borderRadius: BorderRadius.circular(34),
+            border: Border.all(color: const Color(0xFFFFC93C), width: 6),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x55003B55),
+                offset: Offset(0, 9),
+                blurRadius: 16,
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    final s = math.min(c.maxWidth * .54, c.maxHeight * .52);
+                    return Stack(
+                      children: [
+                        for (final (i, f) in SeaFriend.values.indexed)
+                          Positioned(
+                            left: (c.maxWidth - s) * (i.isEven ? 0 : 1),
+                            top: (c.maxHeight - s) * (i < 2 ? .05 : .95),
+                            child: SeaFriendSprite(
+                              friend: f,
+                              size: s,
+                              seed: i,
+                              mood: FriendMood.swim,
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFC93C),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const FittedBox(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.flag_rounded,
+                        color: OceanColors.ink,
+                        size: 28,
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'Büyük Okyanus Yarışı',
+                        style: TextStyle(
+                          color: OceanColors.ink,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  const CoinCounter(compact: true),
-                ],
+                ),
               ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(28, 26, 28, 26),
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final world in GameWorld.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 22),
-                      child: _WorldCard(
-                        world: world,
-                        unlocked: services.unlocks.unlockedInWorld(world),
-                        playable: GameCatalog.inWorld(
-                          world,
-                        ).where((g) => g.playable).length,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -236,6 +356,7 @@ class WorldGamesScreen extends StatelessWidget {
         final play = await showFriendlyDialog(
           context,
           title: 'Yaşasın, açıldı!',
+          sound: Sfx.unlock,
           message: '"${game.title}" artık senin. Hemen oynayalım mı?',
           mood: AhtoMood.celebrate,
           picture: _GameArt(game: game, size: 90),
@@ -280,52 +401,58 @@ class WorldGamesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = GameServicesScope.of(context);
     final games = GameCatalog.inWorld(world);
-    return Scaffold(
-      body: OceanBackdrop(
-        depth: 2,
-        backgroundImage: OceanBackdrop.reefImage,
-        softenImage: true,
-        child: Column(
-          children: [
-            GameTopBar(
-              title: world.title,
-              subtitle: world.subtitle,
-              trailing: const CoinCounter(compact: true),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 18, 24, 20),
-                child: Column(
-                  children: [
-                    for (final row in [games.sublist(0, 5), games.sublist(5)])
-                      Expanded(
-                        child: Row(
-                          children: [
-                            for (final g in row)
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8),
-                                  child: _GameCard(
-                                    game: g,
-                                    unlocked: services.unlocks.isUnlocked(g.id),
-                                    completions: services.unlocks.completions(
-                                      g.id,
+    return SectionAudio(
+      track: AudioService.trackForWorld(world),
+      voice: VoiceLines.worldGames,
+      child: Scaffold(
+        body: OceanBackdrop(
+          depth: 2,
+          backgroundImage: OceanBackdrop.reefImage,
+          softenImage: true,
+          child: Column(
+            children: [
+              GameTopBar(
+                title: world.title,
+                subtitle: world.subtitle,
+                trailing: const CoinCounter(compact: true),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 18, 24, 20),
+                  child: Column(
+                    children: [
+                      for (final row in [games.sublist(0, 5), games.sublist(5)])
+                        Expanded(
+                          child: Row(
+                            children: [
+                              for (final g in row)
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(8),
+                                    child: _GameCard(
+                                      game: g,
+                                      unlocked: services.unlocks.isUnlocked(
+                                        g.id,
+                                      ),
+                                      completions: services.unlocks.completions(
+                                        g.id,
+                                      ),
+                                      affordable: services.economy.canAfford(
+                                        g.price,
+                                      ),
+                                      onTap: () => _onGameTap(context, g),
                                     ),
-                                    affordable: services.economy.canAfford(
-                                      g.price,
-                                    ),
-                                    onTap: () => _onGameTap(context, g),
                                   ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

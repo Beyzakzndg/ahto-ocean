@@ -17,7 +17,9 @@ class UnlockService {
 
   final SaveStore _store;
 
-  bool isUnlocked(String gameId) => _store.data.unlockedGames.contains(gameId);
+  bool isUnlocked(String gameId) =>
+      _store.data.unlockedGames.contains(gameId) ||
+      GameCatalog.byId(gameId)?.price == 0;
 
   int completions(String gameId) => _store.data.completions[gameId] ?? 0;
 

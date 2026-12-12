@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import '../../../services/audio_service.dart';
 
 import '../../../app/ocean_theme.dart';
 import '../../../models/ocean_region.dart';
@@ -38,6 +39,7 @@ class _TurtleCleaningPageState extends State<TurtleCleaningPage> {
   };
 
   void _removeWeed(int id) {
+    AudioService.instance.play(Sfx.pickup);
     setState(() {
       _weeds.remove(id);
       if (_weeds.isEmpty) _stage = _TurtleStage.soap;
@@ -45,6 +47,7 @@ class _TurtleCleaningPageState extends State<TurtleCleaningPage> {
   }
 
   void _scrub(DragUpdateDetails details, Size size) {
+    AudioService.instance.play(Sfx.foam, volume: .7, gapMs: 380);
     final current = details.localPosition;
     final previous = _last;
     _last = current;
@@ -69,6 +72,7 @@ class _TurtleCleaningPageState extends State<TurtleCleaningPage> {
   }
 
   void _rinse(DragUpdateDetails details) {
+    AudioService.instance.play(Sfx.splash, volume: .6, gapMs: 520);
     final current = details.localPosition;
     final previous = _last;
     _last = current;

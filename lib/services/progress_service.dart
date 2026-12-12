@@ -7,14 +7,17 @@ class ProgressService extends ChangeNotifier {
   ProgressService._(this._preferences) {
     musicEnabled = _preferences.getBool(_musicKey) ?? true;
     effectsEnabled = _preferences.getBool(_effectsKey) ?? true;
+    voiceEnabled = _preferences.getBool(_voiceKey) ?? true;
   }
 
   static const _musicKey = 'music_enabled';
   static const _effectsKey = 'effects_enabled';
+  static const _voiceKey = 'voice_enabled';
 
   final SharedPreferences _preferences;
   late bool musicEnabled;
   late bool effectsEnabled;
+  late bool voiceEnabled;
 
   static Future<ProgressService> load() async {
     final preferences = await SharedPreferences.getInstance();
@@ -30,6 +33,12 @@ class ProgressService extends ChangeNotifier {
   Future<void> setEffectsEnabled(bool value) async {
     effectsEnabled = value;
     await _preferences.setBool(_effectsKey, value);
+    notifyListeners();
+  }
+
+  Future<void> setVoiceEnabled(bool value) async {
+    voiceEnabled = value;
+    await _preferences.setBool(_voiceKey, value);
     notifyListeners();
   }
 }

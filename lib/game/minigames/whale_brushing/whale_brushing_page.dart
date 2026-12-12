@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import '../../../services/audio_service.dart';
 
 import '../../../app/ocean_theme.dart';
 import '../../../models/ocean_region.dart';
@@ -98,6 +99,7 @@ class _WhaleBrushingPageState extends State<WhaleBrushingPage>
   }
 
   void _brush(DragUpdateDetails details, Size size) {
+    AudioService.instance.play(Sfx.brush, gapMs: 320);
     final current = details.localPosition;
     final last = _lastPosition;
     _lastPosition = current;
@@ -138,6 +140,7 @@ class _WhaleBrushingPageState extends State<WhaleBrushingPage>
   }
 
   void _rinse(DragUpdateDetails details) {
+    AudioService.instance.play(Sfx.splash, volume: .6, gapMs: 520);
     final current = details.localPosition;
     _toolPosition = current;
     // Su, kabuğun ucundan aşağıya akar; o noktaya değen köpük patlar.

@@ -1,7 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ocean_theme.dart';
 import '../models/home_room.dart';
+import '../models/sea_friend.dart';
+import '../widgets/sea_friend_sprite.dart';
+import '../services/audio_service.dart';
 import '../widgets/ahto_character.dart';
 import '../widgets/coin_widgets.dart';
 import '../widgets/dressed_ahto.dart';
@@ -35,7 +40,36 @@ class _MainMenuScreenState extends State<MainMenuScreen>
   }
 
   void _open(Widget page) {
+    AudioService.instance.play(Sfx.swoosh);
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
+
+  /// Ekranı yavaşça boydan boya geçen bir deniz arkadaşı.
+  Widget _swimmer(SeaFriend friend, int i, double w, double h) {
+    final size = h * (.17 - i * .02);
+    final period = 34.0 + i * 9;
+    final phase = ((_t + i * 13) % period) / period;
+    final leftToRight = i.isEven;
+    final x = leftToRight
+        ? -size + phase * (w + size * 2)
+        : w + size - phase * (w + size * 2);
+    final y = h * (.16 + i * .07) + math.sin(_t * .8 + i) * h * .02;
+    return Positioned(
+      left: x - size / 2,
+      top: y,
+      child: IgnorePointer(
+        child: Opacity(
+          opacity: .92,
+          child: SeaFriendSprite(
+            friend: friend,
+            size: size,
+            flip: !leftToRight,
+            seed: i,
+            mood: FriendMood.swim,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -106,6 +140,9 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                       onTap: s.$7,
                     ),
                   ),
+                // Arkadaşlar kasabanın üstünde gezinir.
+                for (final (i, f) in SeaFriend.guests.indexed)
+                  _swimmer(f, i, w, h),
                 // Ahto kasabanın üstünde süzülür.
                 Positioned(
                   left: w * .37,
@@ -124,6 +161,13 @@ class _MainMenuScreenState extends State<MainMenuScreen>
                   top: 18,
                   child: Row(
                     children: [
+                      _RoundButton(
+                        key: const Key('big_race_button'),
+                        icon: Icons.flag_rounded,
+                        label: 'Büyük Yarış',
+                        onTap: () => BigRaceCard.open(context),
+                      ),
+                      const SizedBox(width: 14),
                       const CoinCounter(),
                       const SizedBox(width: 14),
                       _RoundButton(

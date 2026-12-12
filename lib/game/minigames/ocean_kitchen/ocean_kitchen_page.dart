@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import '../../../services/audio_service.dart';
 
 import '../../../app/ocean_theme.dart';
 import '../../../models/ocean_region.dart';
@@ -36,6 +37,7 @@ class _OceanKitchenPageState extends State<OceanKitchenPage> {
   };
 
   void _addIngredient(int id) {
+    AudioService.instance.play(Sfx.drop);
     setState(() {
       _ingredients.add(id);
       if (_ingredients.length == 3) _stage = _KitchenStage.stirring;
@@ -43,6 +45,7 @@ class _OceanKitchenPageState extends State<OceanKitchenPage> {
   }
 
   void _stir(DragUpdateDetails details, Size size) {
+    AudioService.instance.play(Sfx.foam, volume: .6, gapMs: 420);
     final p = details.localPosition;
     final previous = _last;
     _last = p;

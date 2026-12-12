@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:ahto_ocean/models/game_catalog.dart';
 import 'package:ahto_ocean/models/home_room.dart';
+import 'package:ahto_ocean/models/sea_friend.dart';
 import 'package:ahto_ocean/models/shop_catalog.dart';
 import 'package:ahto_ocean/services/game_services.dart';
 import 'package:ahto_ocean/services/inventory_service.dart';
@@ -98,6 +99,31 @@ void main() {
     await r.inventory.returnToInventory(duck.id);
     expect(r.inventory.placementsIn(HomeRoom.bathroom), isEmpty);
     expect(r.inventory.owns(duck.id), isTrue);
+  });
+
+  test('misafirler odaya gelir, kaydedilir ve evine döner', () async {
+    final s = await GameServices.load();
+    await s.inventory.toggleGuest(SeaFriend.whale, HomeRoom.salon);
+    await s.inventory.toggleGuest(SeaFriend.orca, HomeRoom.garden);
+    expect(
+      await s.inventory.toggleGuest(SeaFriend.ahto, HomeRoom.salon),
+      isFalse,
+    );
+    final r = await GameServices.load();
+    expect(r.inventory.guestsIn(HomeRoom.salon), [SeaFriend.whale]);
+    expect(r.inventory.guestsIn(HomeRoom.garden), [SeaFriend.orca]);
+    await r.inventory.toggleGuest(SeaFriend.whale, HomeRoom.garden);
+    expect(r.inventory.guestsIn(HomeRoom.salon), isEmpty);
+    await r.inventory.toggleGuest(SeaFriend.whale, HomeRoom.garden);
+    expect(r.inventory.guestRoom(SeaFriend.whale), isNull);
+  });
+
+  test('Büyük Okyanus Yarışı ücretsiz, açık ve ödül verir', () async {
+    final s = await GameServices.load();
+    expect(s.unlocks.isUnlocked(GameCatalog.bigRaceId), isTrue);
+    expect(await s.completeGame(GameCatalog.bigRace), 200);
+    final r = await GameServices.load();
+    expect(r.unlocks.completions(GameCatalog.bigRaceId), 1);
   });
 
   test('giyilmeyen eşya yerleştirilemez, kıyafet odaya konamaz', () async {

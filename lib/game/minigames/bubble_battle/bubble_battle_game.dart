@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show Colors, HSVColor;
+import '../../../services/audio_service.dart';
 
 enum BubblePower { normal, bomb, gold, rainbow, giant }
 
@@ -76,6 +77,7 @@ class BubbleBattleGame extends FlameGame {
   }
 
   void fireAt(Offset localPosition) {
+    AudioService.instance.play(Sfx.pop, volume: .6);
     if (_completed || size.x <= 0) return;
     final target = Vector2(localPosition.dx, localPosition.dy);
     final direction = target - _player;
@@ -161,6 +163,7 @@ class BubbleBattleGame extends FlameGame {
   }
 
   void _hit(_Shot shot, _SeaFriend friend) {
+    AudioService.instance.play(Sfx.pop);
     _shots.remove(shot);
     final damage = switch (shot.power) {
       BubblePower.normal => 1,
@@ -191,6 +194,7 @@ class BubbleBattleGame extends FlameGame {
   }
 
   void _capture(_SeaFriend friend) {
+    AudioService.instance.play(Sfx.sparkle);
     if (!_friends.remove(friend)) return;
     _burst(friend.position, const Color(0xFFB8F8FF), friend.boss ? 34 : 18);
   }

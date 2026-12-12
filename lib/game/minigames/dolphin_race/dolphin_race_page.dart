@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import '../../../services/audio_service.dart';
 
 import '../../../app/ocean_theme.dart';
 import '../../../models/ocean_region.dart';
@@ -61,7 +62,9 @@ class _DolphinRacePageState extends State<DolphinRacePage>
         size.width * (alignment.x + 1) / 2,
         size.height * (alignment.y + 1) / 2,
       );
-      if ((_ahto! - ring).distance < 72) _passedRings.add(i);
+      if ((_ahto! - ring).distance < 72 && _passedRings.add(i)) {
+        AudioService.instance.play(Sfx.sparkle);
+      }
     }
     setState(() {});
     if (_passedRings.length == _ringAlignments.length) _finish();

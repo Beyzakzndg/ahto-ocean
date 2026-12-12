@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/game_catalog.dart';
 import '../models/home_room.dart';
+import '../models/sea_friend.dart';
 import '../models/shop_catalog.dart';
 
 /// Bir eşyanın evdeki yeri (oda + 0..1 aralığında konum).
@@ -42,8 +43,10 @@ class SaveData {
     Set<String>? owned,
     Map<String, Placement>? placements,
     Map<ClothingSlot, String>? equipped,
+    Map<SeaFriend, HomeRoom>? guests,
     this.migratedFromV1 = false,
-  }) : unlockedGames = unlockedGames ?? {},
+  }) : guests = guests ?? {},
+       unlockedGames = unlockedGames ?? {},
        completions = completions ?? {},
        owned = owned ?? {},
        placements = placements ?? {},
@@ -67,6 +70,9 @@ class SaveData {
   final Set<String> owned;
   final Map<String, Placement> placements;
   final Map<ClothingSlot, String> equipped;
+
+  /// Ahto'nun evindeki misafir arkadaşlar ve bulundukları oda.
+  final Map<SeaFriend, HomeRoom> guests;
   bool migratedFromV1;
 
   Map<String, Object?> toJson() => {
@@ -79,6 +85,7 @@ class SaveData {
     'owned': owned.toList()..sort(),
     'placements': placements.map((k, v) => MapEntry(k, v.toJson())),
     'equipped': equipped.map((k, v) => MapEntry(k.name, v)),
+    'guests': guests.map((k, v) => MapEntry(k.name, v.name)),
     'migratedFromV1': migratedFromV1,
   };
 
@@ -125,6 +132,20 @@ class SaveData {
         }
       });
     }
+    final guests = <SeaFriend, HomeRoom>{};
+    final rawGuests = json['guests'];
+    if (rawGuests is Map) {
+      rawGuests.forEach((k, v) {
+        final friend = SeaFriend.byName('$k');
+        final room = HomeRoom.byName('$v');
+        if (friend != null &&
+            SeaFriend.guests.contains(friend) &&
+            room != null &&
+            room != HomeRoom.dressing) {
+          guests[friend] = room;
+        }
+      });
+    }
     final last = json['lastPlayedGame'];
     return SaveData(
       coins: asInt(json['coins']).clamp(0, 1 << 30),
@@ -135,6 +156,7 @@ class SaveData {
       owned: owned,
       placements: placements,
       equipped: equipped,
+      guests: guests,
       migratedFromV1: json['migratedFromV1'] == true,
     );
   }

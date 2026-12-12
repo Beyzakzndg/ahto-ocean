@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import '../../../services/audio_service.dart';
 
 import '../../../app/ocean_theme.dart';
 import '../../../models/ocean_region.dart';
@@ -31,6 +32,8 @@ class _FishRescuePageState extends State<FishRescuePage> {
 
   Future<void> _rescue(int id) async {
     if (_rescued.contains(id)) return;
+    AudioService.instance.play(Sfx.splash);
+    AudioService.instance.play(Sfx.sparkle);
     setState(() => _rescued.add(id));
     if (_rescued.length == 3) {
       await GameServicesScope.of(context).completeRegion(widget.region);
@@ -85,10 +88,14 @@ class _FishRescuePageState extends State<FishRescuePage> {
                                             ),
                                           ))
                                   : GestureDetector(
-                                      onTap: () =>
-                                          setState(() => _revealed.add(i)),
-                                      onPanEnd: (_) =>
-                                          setState(() => _revealed.add(i)),
+                                      onTap: () {
+                                        AudioService.instance.play(Sfx.pop);
+                                        setState(() => _revealed.add(i));
+                                      },
+                                      onPanEnd: (_) {
+                                        AudioService.instance.play(Sfx.pop);
+                                        setState(() => _revealed.add(i));
+                                      },
                                       child: _HidingPlace(index: i),
                                     ),
                             ),

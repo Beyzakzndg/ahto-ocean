@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ocean_theme.dart';
+import '../models/voice_lines.dart';
+import '../services/audio_service.dart';
 import '../models/home_room.dart';
 import '../models/shop_catalog.dart';
 import '../services/game_services.dart';
@@ -80,6 +82,7 @@ class _MarketScreenState extends State<MarketScreen> {
         final next = await showFriendlyDialog(
           context,
           title: 'Yaşasın!',
+          sound: Sfx.purchase,
           message: item.wearable
               ? '${item.name} envanterine eklendi. Hemen giydirelim mi?'
               : '${item.name} envanterine eklendi. Ahto\'nun evine yerleştirebilirsin.',
@@ -139,62 +142,66 @@ class _MarketScreenState extends State<MarketScreen> {
     final owned = ShopCatalog.items
         .where((i) => services.inventory.owns(i.id))
         .length;
-    return Scaffold(
-      body: OceanBackdrop(
-        depth: 1,
-        child: Column(
-          children: [
-            GameTopBar(
-              title: 'Ahto Market',
-              subtitle:
-                  '${ShopCatalog.items.length} eşyadan $owned tanesi sende • altınlar oyunlardan kazanılır',
-              trailing: const CoinCounter(compact: true),
-            ),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    width: 230,
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(18, 16, 6, 16),
-                      children: [
-                        for (final c in ShopCategory.values)
-                          _CategoryTab(
-                            category: c,
-                            selected: c == _category,
-                            onTap: () => setState(() => _category = c),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: GridView.builder(
-                      key: ValueKey(_category),
-                      padding: const EdgeInsets.fromLTRB(10, 16, 22, 22),
-                      gridDelegate:
-                          const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 230,
-                            mainAxisExtent: 230,
-                            crossAxisSpacing: 14,
-                            mainAxisSpacing: 14,
-                          ),
-                      itemCount: items.length,
-                      itemBuilder: (context, i) {
-                        final item = items[i];
-                        return _ItemCard(
-                          item: item,
-                          owned: services.inventory.owns(item.id),
-                          affordable: services.economy.canAfford(item.price),
-                          onTap: () => _onItemTap(item),
-                        );
-                      },
-                    ),
-                  ),
-                ],
+    return SectionAudio(
+      track: MusicTrack.market,
+      voice: VoiceLines.market,
+      child: Scaffold(
+        body: OceanBackdrop(
+          depth: 1,
+          child: Column(
+            children: [
+              GameTopBar(
+                title: 'Ahto Market',
+                subtitle:
+                    '${ShopCatalog.items.length} eşyadan $owned tanesi sende • altınlar oyunlardan kazanılır',
+                trailing: const CoinCounter(compact: true),
               ),
-            ),
-          ],
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 230,
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 6, 16),
+                        children: [
+                          for (final c in ShopCategory.values)
+                            _CategoryTab(
+                              category: c,
+                              selected: c == _category,
+                              onTap: () => setState(() => _category = c),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: GridView.builder(
+                        key: ValueKey(_category),
+                        padding: const EdgeInsets.fromLTRB(10, 16, 22, 22),
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 230,
+                              mainAxisExtent: 230,
+                              crossAxisSpacing: 14,
+                              mainAxisSpacing: 14,
+                            ),
+                        itemCount: items.length,
+                        itemBuilder: (context, i) {
+                          final item = items[i];
+                          return _ItemCard(
+                            item: item,
+                            owned: services.inventory.owns(item.id),
+                            affordable: services.economy.canAfford(item.price),
+                            onTap: () => _onItemTap(item),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import '../../../services/audio_service.dart';
 
 import '../../../app/ocean_theme.dart';
 import '../../../models/ocean_region.dart';
@@ -49,6 +50,7 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
   };
 
   void _dig(DragUpdateDetails details) {
+    AudioService.instance.play(Sfx.brush, volume: .7, gapMs: 380);
     if (_stage != _TreasureStage.digging) return;
     final previous = _last;
     _last = details.localPosition;
@@ -56,6 +58,7 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
       _digTravel += (details.localPosition - previous).distance;
       if (_digTravel > 420) {
         _clues.add('kum');
+        AudioService.instance.play(Sfx.sparkle);
         _stage = _TreasureStage.clues;
       }
     }
@@ -76,6 +79,7 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
       size.height * (_hiddenClue.y + 1) / 2,
     );
     if ((position - target).distance < 75) {
+      AudioService.instance.play(Sfx.unlock);
       _stage = _TreasureStage.key;
       _lamp = null;
     }

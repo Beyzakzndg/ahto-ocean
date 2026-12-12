@@ -75,6 +75,34 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
+      testWidgets('Büyük Okyanus Yarışı: seç, başla, yüz', (tester) async {
+        final (progress, services) = await _load();
+        await tester.pumpWidget(
+          AhtoOceanApp(progress: progress, services: services),
+        );
+        await _settle(tester);
+        await tester.tap(find.byKey(const Key('big_race_button')));
+        await _settle(tester);
+        await tester.tap(find.byKey(const Key('racer_orca')));
+        await _settle(tester);
+        await tester.tap(find.byKey(const Key('start_race')));
+        // Geri sayım ve basılı tutarak yüzme
+        for (var i = 0; i < 25; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(Scaffold).last),
+        );
+        for (var i = 0; i < 20; i++) {
+          await gesture.moveBy(const Offset(0, 3));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await gesture.up();
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.byKey(const Key('race_stars')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
       testWidgets('market kategorileri taşmadan açılır', (tester) async {
         final (progress, services) = await _load();
         await tester.pumpWidget(
@@ -125,6 +153,12 @@ void main() {
           expect(tester.takeException(), isNull, reason: room.name);
         }
         expect(find.byKey(const Key('wear_crown')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('room_salon')));
+        await _settle(tester);
+        await tester.tap(find.byKey(const Key('invite_whale')));
+        await _settle(tester);
+        expect(find.byKey(const Key('guest_whale')), findsOneWidget);
+        expect(tester.takeException(), isNull);
       });
     });
   }

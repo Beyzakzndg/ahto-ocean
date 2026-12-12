@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ocean_theme.dart';
+import '../services/audio_service.dart';
 import 'ahto_character.dart';
 import 'dressed_ahto.dart';
 
@@ -34,7 +35,19 @@ Future<int?> showFriendlyDialog(
       primary: true,
     ),
   ],
+  Sfx? sound,
 }) {
+  // Okuma bilmeyen çocuk için pencere metni sesli okunur.
+  final audio = AudioService.instance;
+  audio.play(
+    sound ??
+        switch (mood) {
+          AhtoMood.celebrate => Sfx.celebrate,
+          AhtoMood.idle => Sfx.hmm,
+          _ => Sfx.pop,
+        },
+  );
+  audio.say('$title. $message');
   return showDialog<int>(
     context: context,
     barrierColor: const Color(0x99032C49),
@@ -57,6 +70,10 @@ Future<int?> showFriendlyDialog(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (picture != null) ...[picture, const SizedBox(height: 6)],
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: ListenButton(text: '$title. $message', size: 46),
+                  ),
                   Text(
                     title,
                     textAlign: TextAlign.center,

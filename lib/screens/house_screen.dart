@@ -4,7 +4,11 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ocean_theme.dart';
+import '../models/voice_lines.dart';
+import '../services/audio_service.dart';
 import '../models/home_room.dart';
+import '../models/sea_friend.dart';
+import '../widgets/sea_friend_sprite.dart';
 import '../models/shop_catalog.dart';
 import '../services/game_services.dart';
 import '../widgets/ahto_character.dart';
@@ -43,29 +47,35 @@ class _HouseScreenState extends State<HouseScreen> {
   @override
   Widget build(BuildContext context) {
     final dressing = _room == HomeRoom.dressing;
-    return Scaffold(
-      backgroundColor: OceanColors.deep,
-      body: Column(
-        children: [
-          GameTopBar(
-            title: "Ahto'nun Evi",
-            subtitle: dressing
-                ? 'Kıyafete dokun: Ahto giysin ya da çıkarsın'
-                : 'Eşyaları sürükle, Ahto\'ya veya eşyalara dokun',
-            trailing: const CoinCounter(compact: true),
-          ),
-          const SizedBox(height: 8),
-          _RoomTabs(room: _room, onSelect: (r) => setState(() => _room = r)),
-          const SizedBox(height: 8),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: dressing
-                  ? const _DressingRoom(key: ValueKey('dressing'))
-                  : _RoomView(key: ValueKey(_room), room: _room),
+    return SectionAudio(
+      track: MusicTrack.home,
+      voice: widget.initialRoom == HomeRoom.dressing
+          ? VoiceLines.dressing
+          : VoiceLines.house,
+      child: Scaffold(
+        backgroundColor: OceanColors.deep,
+        body: Column(
+          children: [
+            GameTopBar(
+              title: "Ahto'nun Evi",
+              subtitle: dressing
+                  ? 'Kıyafete dokun: Ahto giysin ya da çıkarsın'
+                  : 'Eşyaları sürükle, Ahto\'ya veya eşyalara dokun',
+              trailing: const CoinCounter(compact: true),
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            _RoomTabs(room: _room, onSelect: (r) => setState(() => _room = r)),
+            const SizedBox(height: 8),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: dressing
+                    ? const _DressingRoom(key: ValueKey('dressing'))
+                    : _RoomView(key: ValueKey(_room), room: _room),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -156,6 +166,7 @@ class _RoomViewState extends State<_RoomView> {
       _activity = null;
       _activeItem = null;
     });
+    AudioService.instance.play(Sfx.swoosh, volume: .5);
   }
 
   void _useItem(ShopItem item, Offset pos) {
@@ -168,6 +179,13 @@ class _RoomViewState extends State<_RoomView> {
         _facingLeft = side > 0;
         _activity = item.action;
         _activeItem = item.id;
+      });
+      AudioService.instance.play(switch (item.action) {
+        HomeAction.sleep => Sfx.zzz,
+        HomeAction.eat => Sfx.munch,
+        HomeAction.bath => Sfx.splash,
+        HomeAction.play || HomeAction.music => Sfx.sparkle,
+        HomeAction.watch || HomeAction.none => Sfx.pop,
       });
       _timer = Timer(const Duration(seconds: 6), () {
         if (mounted) {
@@ -216,6 +234,7 @@ class _RoomViewState extends State<_RoomView> {
                 onWillAcceptWithDetails: (d) =>
                     ShopCatalog.byId(d.data)?.placeable ?? false,
                 onAcceptWithDetails: (d) {
+                  AudioService.instance.play(Sfx.drop);
                   final center = d.offset + const Offset(55, 55);
                   inventory.place(
                     d.data,
@@ -242,16 +261,27 @@ class _RoomViewState extends State<_RoomView> {
                       ),
                       for (final e in entries)
                         _buildPlaced(e.key, e.value.position, size, itemBase),
+                      for (final (i, f)
+                          in inventory.guestsIn(widget.room).indexed)
+                        _GuestSwimmer(
+                          key: Key('guest_${f.name}'),
+                          friend: f,
+                          index: i,
+                          roomSize: size,
+                        ),
                       AnimatedPositioned(
                         duration: const Duration(milliseconds: 900),
                         curve: Curves.easeInOutCubic,
                         left: _ahto.dx * size.width - ahtoSize / 2,
                         top: _ahto.dy * size.height - ahtoSize * .62,
                         child: GestureDetector(
-                          onTap: () => setState(() {
-                            _activity = HomeAction.play;
-                            _activeItem = null;
-                          }),
+                          onTap: () {
+                            AudioService.instance.play(Sfx.sparkle);
+                            setState(() {
+                              _activity = HomeAction.play;
+                              _activeItem = null;
+                            });
+                          },
                           child: _AhtoWithActivity(
                             size: ahtoSize,
                             activity: _activity,
@@ -273,6 +303,11 @@ class _RoomViewState extends State<_RoomView> {
                             ),
                           ),
                         ),
+                      Positioned(
+                        right: 12,
+                        top: 12,
+                        child: _GuestPanel(room: widget.room),
+                      ),
                       if (placements.isEmpty)
                         Positioned(
                           left: 0,
@@ -335,7 +370,10 @@ class _RoomViewState extends State<_RoomView> {
       child: GestureDetector(
         key: Key('placed_$id'),
         onTap: () => _useItem(item, pos),
-        onPanStart: (_) => setState(() => _dragging[id] = pos),
+        onPanStart: (_) {
+          AudioService.instance.play(Sfx.pickup);
+          setState(() => _dragging[id] = pos);
+        },
         onPanUpdate: (d) => setState(() {
           final p =
               _dragging[id]! +
@@ -347,6 +385,7 @@ class _RoomViewState extends State<_RoomView> {
           final p = _dragging.remove(id)!;
           final inventory = GameServicesScope.of(context).inventory;
           setState(() => _overTray = false);
+          AudioService.instance.play(Sfx.drop);
           if (p.dy > 1.02) {
             inventory.returnToInventory(id);
           } else {
@@ -438,6 +477,8 @@ class _Tray extends StatelessWidget {
                           child: Draggable<String>(
                             key: Key('stored_${item.id}'),
                             data: item.id,
+                            onDragStarted: () =>
+                                AudioService.instance.play(Sfx.pickup),
                             feedback: Material(
                               color: Colors.transparent,
                               child: ShopItemArt(item.id, size: 110),
@@ -987,8 +1028,10 @@ class _DressingRoomState extends State<_DressingRoom> {
   Future<void> _toggle(ShopItem item) async {
     final inventory = GameServicesScope.of(context).inventory;
     if (inventory.equipped[item.slot] == item.id) {
+      AudioService.instance.play(Sfx.swoosh);
       await inventory.unequip(item.slot!);
     } else {
+      AudioService.instance.play(Sfx.sparkle);
       await inventory.equip(item);
     }
     if (!mounted) return;
@@ -1216,6 +1259,182 @@ class _NoClothes extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Misafir davet paneli: arkadaşın yüzüne dokununca bu odaya gelir,
+/// tekrar dokununca evine döner.
+class _GuestPanel extends StatelessWidget {
+  const _GuestPanel({required this.room});
+
+  final HomeRoom room;
+
+  @override
+  Widget build(BuildContext context) {
+    final inventory = GameServicesScope.of(context).inventory;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: .82),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: Colors.white, width: 3),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.waving_hand_rounded,
+            color: Color(0xFFFFA63D),
+            size: 28,
+          ),
+          const SizedBox(width: 4),
+          for (final f in SeaFriend.guests)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: GestureDetector(
+                key: Key('invite_${f.name}'),
+                onTap: () async {
+                  final here = inventory.guestRoom(f) == room;
+                  AudioService.instance.play(here ? Sfx.swoosh : Sfx.whale);
+                  if (!here) AudioService.instance.say('${f.title} geldi!');
+                  await inventory.toggleGuest(f, room);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  width: 62,
+                  height: 62,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: inventory.guestRoom(f) == room
+                        ? Color.lerp(f.color, Colors.white, .55)
+                        : const Color(0xFFE6EEF3),
+                    border: Border.all(
+                      color: inventory.guestRoom(f) == room
+                          ? f.color
+                          : Colors.white,
+                      width: 4,
+                    ),
+                  ),
+                  child: ClipOval(
+                    child: OverflowBox(
+                      maxWidth: 130,
+                      maxHeight: 130,
+                      alignment: const Alignment(.62, -.05),
+                      child: Image.asset(
+                        '${f.assetBase}.png',
+                        width: 130,
+                        height: 130,
+                        filterQuality: FilterQuality.medium,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Odada kendi kendine dolaşan misafir. Dokununca sevinir ve selam verir.
+class _GuestSwimmer extends StatefulWidget {
+  const _GuestSwimmer({
+    super.key,
+    required this.friend,
+    required this.index,
+    required this.roomSize,
+  });
+
+  final SeaFriend friend;
+  final int index;
+  final Size roomSize;
+
+  @override
+  State<_GuestSwimmer> createState() => _GuestSwimmerState();
+}
+
+class _GuestSwimmerState extends State<_GuestSwimmer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 40),
+  )..repeat();
+  bool _happy = false;
+  Timer? _timer;
+  static const _greetings = [
+    'Merhaba Ahto!',
+    'Evin çok güzel!',
+    'Birlikte oynayalım!',
+    'Yaşasın!',
+  ];
+  int _greeting = 0;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _clock.dispose();
+    super.dispose();
+  }
+
+  void _tap() {
+    AudioService.instance.play(
+      widget.friend == SeaFriend.dolphin ? Sfx.sparkle : Sfx.whale,
+    );
+    _timer?.cancel();
+    setState(() {
+      _happy = true;
+      _greeting = (_greeting + 1) % _greetings.length;
+    });
+    AudioService.instance.say(_greetings[_greeting]);
+    _timer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _happy = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = widget.roomSize;
+    final s = size.height * .34;
+    return AnimatedBuilder(
+      animation: _clock,
+      builder: (context, _) {
+        final t = _clock.value * 40 + widget.index * 9;
+        // Odanın üst yarısında yavaş, sekiz çizen bir yol.
+        final speed = _happy ? 0 : .16;
+        final a = t * speed;
+        final x = .5 + math.sin(a + widget.index * 2) * .32;
+        final y = .3 + widget.index * .08 + math.sin(a * 2) * .06;
+        final dx = math.cos(a + widget.index * 2);
+        return Positioned(
+          left: x * size.width - s / 2,
+          top: y * size.height - s / 2,
+          child: GestureDetector(
+            onTap: _tap,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                SeaFriendSprite(
+                  friend: widget.friend,
+                  size: s,
+                  flip: dx < 0,
+                  seed: widget.index + 3,
+                  mood: _happy ? FriendMood.happy : FriendMood.swim,
+                ),
+                if (_happy)
+                  Positioned(
+                    left: -30,
+                    right: -30,
+                    top: -20,
+                    child: Center(child: _Speech(text: _greetings[_greeting])),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

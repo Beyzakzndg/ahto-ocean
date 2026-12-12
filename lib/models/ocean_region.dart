@@ -8,6 +8,7 @@ enum MiniGameKind {
   fishRescue,
   oceanKitchen,
   dolphinRace,
+  bigRace,
 }
 
 class OceanRegion {
@@ -84,5 +85,13 @@ const oceanRegions = <OceanRegion>[
     kind: MiniGameKind.dolphinRace,
     color: Color(0xFF6DD5FF),
     icon: Icons.speed_rounded,
+  ),
+  OceanRegion(
+    id: 20,
+    title: 'Büyük Okyanus Yarışı',
+    subtitle: 'Ahto, balina, orka ve yunus birlikte yarışıyor',
+    kind: MiniGameKind.bigRace,
+    color: Color(0xFF3FB8E8),
+    icon: Icons.flag_rounded,
   ),
 ];

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/home_room.dart';
+import '../models/sea_friend.dart';
 import '../models/shop_catalog.dart';
 import 'save_store.dart';
 
@@ -85,5 +86,29 @@ class InventoryService {
 
   Future<bool> unequip(ClothingSlot slot) {
     return _store.commit((d) => d.equipped.remove(slot) != null);
+  }
+
+  // ------------------------------------------------------------- misafirler
+  /// Bir odadaki misafir arkadaşlar.
+  List<SeaFriend> guestsIn(HomeRoom room) => [
+    for (final e in _store.data.guests.entries)
+      if (e.value == room) e.key,
+  ];
+
+  HomeRoom? guestRoom(SeaFriend friend) => _store.data.guests[friend];
+
+  /// Arkadaşı bu odaya davet eder; zaten buradaysa evine uğurlar.
+  Future<bool> toggleGuest(SeaFriend friend, HomeRoom room) {
+    if (!SeaFriend.guests.contains(friend) || room == HomeRoom.dressing) {
+      return Future.value(false);
+    }
+    return _store.commit((d) {
+      if (d.guests[friend] == room) {
+        d.guests.remove(friend);
+      } else {
+        d.guests[friend] = room;
+      }
+      return true;
+    });
   }
 }
