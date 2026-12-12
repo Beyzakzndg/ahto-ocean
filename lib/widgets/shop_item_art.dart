@@ -24,16 +24,65 @@ class ShopItemArt extends StatelessWidget {
   final bool animate;
   final bool active;
 
+  /// Hareketli parçası olan eşyalar (çizimle canlandırılır).
+  static const animatedIds = {
+    'kitchen_stove',
+    'bathtub',
+    'computer',
+    'robot',
+    'fan',
+    'beach_ball',
+    'plush_crab',
+    'kite',
+    'toy_submarine',
+    'seahorse_rocker',
+    'spinning_top',
+    'rubber_duck',
+    'toy_train',
+    'aquarium',
+    'star_garland',
+    'globe',
+    'palm_tree',
+    'flower_bed',
+    'fountain',
+    'swing',
+    'watering_can',
+    'mushroom',
+    'garden_lamp',
+  };
+
+  /// Ahto kullanırken görünümü değişen eşyalar (TV açılır, radyo çalar...).
+  static const activeIds = {
+    'kitchen_stove',
+    'tv',
+    'radio',
+    'speaker',
+    'record_player',
+    'star_garland',
+  };
+
+  /// 3D ışıklandırılmış hazır görsel (tool/inflate_items.py).
+  static String spritePath(String id) => 'assets/items/$id.png';
+
   @override
   Widget build(BuildContext context) {
-    if (!animate) {
-      return SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(painter: ShopItemPainter(itemId, active: active)),
-      );
+    final moving = animate && animatedIds.contains(itemId);
+    final changed = active && activeIds.contains(itemId);
+    if (moving || changed) {
+      return _AnimatedItem(itemId: itemId, size: size, active: active);
     }
-    return _AnimatedItem(itemId: itemId, size: size, active: active);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Image.asset(
+        spritePath(itemId),
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) =>
+            CustomPaint(painter: ShopItemPainter(itemId, active: active)),
+      ),
+    );
   }
 }
 

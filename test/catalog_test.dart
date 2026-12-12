@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:ahto_ocean/models/game_catalog.dart';
 import 'package:ahto_ocean/models/ocean_region.dart';
 import 'package:ahto_ocean/models/shop_catalog.dart';
@@ -36,6 +38,11 @@ void main() {
     }
     for (final item in ShopCatalog.items) {
       expect(ShopItemPainter.hasArt(item.id), isTrue, reason: item.id);
+      expect(
+        File(ShopItemArt.spritePath(item.id)).existsSync(),
+        isTrue,
+        reason: item.id,
+      );
       expect(item.price, greaterThan(0));
       expect(
         item.wearable,
