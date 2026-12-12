@@ -215,3 +215,21 @@ Görsel kontrol: ekranlar geçici bir test ile PNG olarak çizilip incelendi; ge
 - Aşama 5: 43 yeni oyun.
 - Gerçek sprite'lar üretilmedi (bkz. `ASSET_PLAN.md`). Bugünkü tüm yeni görseller kodla çizim.
 - `store/graphics/screenshots` eski sürümden. Yeni menü, market ve ev için gerçek cihaz ekran görüntüleri gerekiyor.
+
+---
+
+## Oturum 6 – Ses, karakterler, Büyük Okyanus Yarışı (12 Aralık 2026)
+
+- d253dfd GitHub'a gönderildi; CI başarılı (APK derlendi). Tarayıcı paneli artifact indirmeyi engellediği için **emülatörde test edilemedi**.
+- Ses: `tool/generate_audio.py` ile özgün sentezlenmiş 7 müzik + 18 efekt (OGG). `AudioService` bölüm müziği yığını, efektler, ayrı müzik/efekt/sesli yönlendirme ayarları, arka plana geçince durma. Türkçe sesli yönlendirme cihazdaki çevrimdışı metin okuma motoruyla (`flutter_tts`); tüm pencereler sesli okunur, "tekrar dinle" düğmesi var. **Cihazda çaldığı henüz doğrulanmadı.**
+- Karakterler: `tool/render_characters.py` ile balina, orka, yunus (gövde, göz kırpma, ayrı kuyruk). `SeaFriendSprite` kuyruğu sallar, göz kırpar.
+- Büyük Okyanus Yarışı (özel, ücretsiz): karakter seçimi, geri sayım, kaydırmalı parkur, yıldızlar, herkesin madalya aldığı kürsü; süre baskısı ve kaybetme yok. Oyun Dünyası'nda kart ve kasabada "Büyük Yarış" düğmesi.
+- Ev misafirleri: balina/orka/yunus her odaya davet edilir, kaydedilir; dokununca selam verir.
+- Market/ev eşyaları: `tool/bake_shop_items_test.dart` + `tool/inflate_items.py` ile 67 eşyaya 3D ışıklandırma (`assets/items/`); hareketli eşyalar çizimle canlanmaya devam eder.
+- Doğrulama: `flutter analyze` 0 sorun, `flutter test --no-test-assets` 29/29. Test ortamı ekran görüntüleri: `screenshots/v3_test_render/` (gerçek cihaz değil).
+
+### Tamamlanmayanlar
+- Emülatör testi (yarış, ses, müzik) – yeni push + APK gerekli.
+- Kaplumbağa, diş fırçalama, baloncuk savaşı, hazine avı iyileştirmeleri.
+- 43 "Yakında" oyun (toplam 50 oynanabilir hedefi).
+- Hiçbir şey yayına hazır olarak işaretlenmedi.
