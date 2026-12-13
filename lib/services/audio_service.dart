@@ -67,6 +67,23 @@ class SilentAudioBackend implements AudioBackend {
 /// Flame Audio ile müzik ve efektler. Uygulamada konuşma / metin okuma
 /// yoktur; yönlendirme görsel ve konuşmasız seslerle yapılır.
 class DeviceAudioBackend implements AudioBackend {
+  // Müzik ve efektler birbirini kesmesin: hiçbir çalar Android ses odağını
+  // tek başına istemez, hepsi birlikte karışır. Genel bağlam her efekt için
+  // açılan yeni çalarlara, ayrı ayar ise önceden oluşturulmuş müzik çalarına
+  // uygulanır. AudioService uygulama yaşam döngüsünü kendisi yönettiği için
+  // Bgm'in ayrı yaşam döngüsü gözlemcisi kurulmaz.
+  static final _mixContext = AudioContextConfig(
+    focus: AudioContextConfigFocus.mixWithOthers,
+  ).build();
+  late final Future<void> _audioContext = () async {
+    try {
+      await AudioPlayer.global.setAudioContext(_mixContext);
+      await FlameAudio.bgm.audioPlayer.setAudioContext(_mixContext);
+    } catch (error) {
+      debugPrint('Ses bağlamı ayarlanamadı: $error');
+    }
+  }();
+
   @override
   Future<void> preload(List<String> files) async {
     try {
@@ -77,8 +94,11 @@ class DeviceAudioBackend implements AudioBackend {
   @override
   Future<void> playMusic(String file, double volume) async {
     try {
+      await _audioContext;
       await FlameAudio.bgm.play(file, volume: volume);
-    } catch (_) {}
+    } catch (error) {
+      debugPrint('Arka plan müziği oynatılamadı ($file): $error');
+    }
   }
 
   @override
@@ -105,6 +125,7 @@ class DeviceAudioBackend implements AudioBackend {
   @override
   Future<void> playSfx(String file, double volume) async {
     try {
+      await _audioContext;
       await FlameAudio.play(file, volume: volume);
     } catch (_) {}
   }
