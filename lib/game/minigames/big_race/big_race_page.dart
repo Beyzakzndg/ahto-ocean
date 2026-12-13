@@ -285,8 +285,7 @@ class _BigRacePageState extends State<BigRacePage>
     final player = _player;
     player.boost = math.max(0, player.boost - dt);
     _inCurrent = _currents.any(
-      (c) =>
-          player.x > c.x0 && player.x < c.x1 && (player.y - c.y).abs() < .13,
+      (c) => player.x > c.x0 && player.x < c.x1 && (player.y - c.y).abs() < .13,
     );
     final playerSpeed =
         (_holding ? _holdSpeed : _idleSpeed) +
@@ -549,8 +548,8 @@ class _BigRacePageState extends State<BigRacePage>
                     bumpers: _bumpers,
                     currents: _currents,
                     rings: _rings,
-                    trail: (_holding || player.boost > .3) &&
-                            _phase == _Phase.race
+                    trail:
+                        (_holding || player.boost > .3) && _phase == _Phase.race
                         ? Offset(player.x - cam, bandTop + player.y * bandH)
                         : null,
                   ),
@@ -620,10 +619,7 @@ class _BigRacePageState extends State<BigRacePage>
               left: w * .2,
               right: w * .2,
               top: h * .155,
-              child: _ProgressStrip(
-                racers: _racers,
-                trackLength: _trackLength,
-              ),
+              child: _ProgressStrip(racers: _racers, trackLength: _trackLength),
             ),
             if (_phase == _Phase.countdown)
               Positioned.fill(

@@ -48,8 +48,12 @@ class _TrackPainter extends CustomPainter {
       if (x < -120 || x > w + 120) continue;
       final hit = (time - b.hitAt).clamp(0.0, 1.0);
       final squash = hit < .4 ? 1 + math.sin(hit / .4 * math.pi) * .18 : 1.0;
-      _bumper(canvas, Offset(x, _y(b.y) + math.sin(time * 2 + b.x) * 5),
-          bandHeight * .11, squash);
+      _bumper(
+        canvas,
+        Offset(x, _y(b.y) + math.sin(time * 2 + b.x) * 5),
+        bandHeight * .11,
+        squash,
+      );
     }
     for (final p in pickups) {
       final x = p.x - camera;
@@ -58,7 +62,13 @@ class _TrackPainter extends CustomPainter {
       if (p.taken) {
         final age = time - p.takenAt;
         if (age > .6) continue;
-        _pickup(canvas, p.kind, Offset(x, y - age * 160), 1 + age, 1 - age / .6);
+        _pickup(
+          canvas,
+          p.kind,
+          Offset(x, y - age * 160),
+          1 + age,
+          1 - age / .6,
+        );
         continue;
       }
       _pickup(
@@ -125,7 +135,11 @@ class _TrackPainter extends CustomPainter {
     if (x < -100 || x > w + 100) return;
     final y = _y(r.y);
     final rh = bandHeight * .17;
-    final rect = Rect.fromCenter(center: Offset(x, y), width: rh * .7, height: rh * 2);
+    final rect = Rect.fromCenter(
+      center: Offset(x, y),
+      width: rh * .7,
+      height: rh * 2,
+    );
     final glow = r.passed ? (1 - (time - r.passedAt).clamp(0.0, 1.0)) : 0.0;
     final paint = Paint()
       ..style = PaintingStyle.stroke
@@ -141,15 +155,17 @@ class _TrackPainter extends CustomPainter {
                 Color(0xFF9B8CFF),
                 Color(0xFFFF6F91),
               ]
-            : const [
-                Color(0xFFFFE27A),
-                Color(0xFFF29E1F),
-                Color(0xFFFFE27A),
-              ],
+            : const [Color(0xFFFFE27A), Color(0xFFF29E1F), Color(0xFFFFE27A)],
       ).createShader(rect);
     // Arka yarı önce, ön yarı karakterlerin üstünde değil ama
     // toplanabilirlerin üstünde çizilir: derinlik hissi.
-    canvas.drawArc(rect, back ? -math.pi / 2 : math.pi / 2, math.pi, false, paint);
+    canvas.drawArc(
+      rect,
+      back ? -math.pi / 2 : math.pi / 2,
+      math.pi,
+      false,
+      paint,
+    );
     if (!back && glow > 0) {
       canvas.drawOval(
         rect.inflate(10 * glow),
@@ -166,7 +182,11 @@ class _TrackPainter extends CustomPainter {
     canvas.translate(c.dx, c.dy);
     canvas.scale(squash, 2 - squash);
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(0, r * .9), width: r * 1.8, height: r * .4),
+      Rect.fromCenter(
+        center: Offset(0, r * .9),
+        width: r * 1.8,
+        height: r * .4,
+      ),
       Paint()..color = Colors.black.withValues(alpha: .12),
     );
     switch (world) {
@@ -190,7 +210,11 @@ class _TrackPainter extends CustomPainter {
               ..shader = const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFFFFFFF), Color(0xFFBFE8FA), Color(0xFF7CC4E8)],
+                colors: [
+                  Color(0xFFFFFFFF),
+                  Color(0xFFBFE8FA),
+                  Color(0xFF7CC4E8),
+                ],
               ).createShader(rect),
           );
           canvas.drawPath(
@@ -207,7 +231,11 @@ class _TrackPainter extends CustomPainter {
             Paint()
               ..shader = const RadialGradient(
                 center: Alignment(-.3, -.4),
-                colors: [Color(0xFFFFD6E2), Color(0xFFFF7A9C), Color(0xFFD9457A)],
+                colors: [
+                  Color(0xFFFFD6E2),
+                  Color(0xFFFF7A9C),
+                  Color(0xFFD9457A),
+                ],
               ).createShader(rect),
           );
           final tent = Paint()
@@ -219,7 +247,10 @@ class _TrackPainter extends CustomPainter {
             final sway = math.sin(time * 3 + k) * .15;
             canvas.drawLine(
               Offset(math.cos(a) * r * .7, math.sin(a) * r * .6),
-              Offset(math.cos(a + sway) * r * 1.1, math.sin(a + sway) * r * 1.0),
+              Offset(
+                math.cos(a + sway) * r * 1.1,
+                math.sin(a + sway) * r * 1.0,
+              ),
               tent,
             );
           }
@@ -227,7 +258,11 @@ class _TrackPainter extends CustomPainter {
         _face(canvas, r * .6);
       case RaceWorld.wreck:
         // Fıçı
-        final rect = Rect.fromCenter(center: Offset.zero, width: r * 1.6, height: r * 1.9);
+        final rect = Rect.fromCenter(
+          center: Offset.zero,
+          width: r * 1.6,
+          height: r * 1.9,
+        );
         canvas.drawRRect(
           RRect.fromRectAndRadius(rect, Radius.circular(r * .5)),
           Paint()
@@ -238,7 +273,11 @@ class _TrackPainter extends CustomPainter {
         final band = Paint()..color = const Color(0xFF5B5F66);
         for (final y in [-.55, .55]) {
           canvas.drawRect(
-            Rect.fromCenter(center: Offset(0, r * y), width: r * 1.62, height: r * .16),
+            Rect.fromCenter(
+              center: Offset(0, r * y),
+              width: r * 1.62,
+              height: r * .16,
+            ),
             band,
           );
         }
@@ -252,7 +291,11 @@ class _TrackPainter extends CustomPainter {
             ..color = world.accent.withValues(alpha: .25)
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
         );
-        final dome = Rect.fromCenter(center: Offset(0, -r * .1), width: r * 1.8, height: r * 1.5);
+        final dome = Rect.fromCenter(
+          center: Offset(0, -r * .1),
+          width: r * 1.8,
+          height: r * 1.5,
+        );
         canvas.drawArc(
           dome,
           math.pi,
@@ -302,7 +345,11 @@ class _TrackPainter extends CustomPainter {
     canvas.drawCircle(Offset(-s * .35, dy - s * .1), s * .1, ink);
     canvas.drawCircle(Offset(s * .35, dy - s * .1), s * .1, ink);
     canvas.drawArc(
-      Rect.fromCenter(center: Offset(0, dy + s * .12), width: s * .5, height: s * .35),
+      Rect.fromCenter(
+        center: Offset(0, dy + s * .12),
+        width: s * .5,
+        height: s * .35,
+      ),
       .2,
       math.pi - .4,
       false,
@@ -314,7 +361,13 @@ class _TrackPainter extends CustomPainter {
     );
   }
 
-  void _pickup(Canvas canvas, RacePickup kind, Offset c, double scale, double alpha) {
+  void _pickup(
+    Canvas canvas,
+    RacePickup kind,
+    Offset c,
+    double scale,
+    double alpha,
+  ) {
     final r = bandHeight * .055 * scale;
     switch (kind) {
       case RacePickup.coin:
@@ -602,7 +655,11 @@ void _coralFar(Canvas canvas, Size size, double camera) {
       final x = i * spacing - camera * par;
       final r = 70 + ((i * 37) % 50).abs() + layer * 20.0;
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(x, base), width: r * 2.4, height: r * 1.6),
+        Rect.fromCenter(
+          center: Offset(x, base),
+          width: r * 2.4,
+          height: r * 1.6,
+        ),
         paint,
       );
       final branch = Paint()
@@ -631,10 +688,26 @@ void _coralFar(Canvas canvas, Size size, double camera) {
       ..strokeCap = StrokeCap.round;
     final base = Offset(x, h * .9);
     canvas.drawLine(base, base + const Offset(0, -70), p);
-    canvas.drawLine(base + const Offset(0, -40), base + const Offset(-30, -85), p);
-    canvas.drawLine(base + const Offset(0, -50), base + const Offset(28, -95), p);
-    for (final tip in const [Offset(0, -70), Offset(-30, -85), Offset(28, -95)]) {
-      canvas.drawCircle(base + tip, 8, Paint()..color = Color.lerp(c, Colors.white, .4)!);
+    canvas.drawLine(
+      base + const Offset(0, -40),
+      base + const Offset(-30, -85),
+      p,
+    );
+    canvas.drawLine(
+      base + const Offset(0, -50),
+      base + const Offset(28, -95),
+      p,
+    );
+    for (final tip in const [
+      Offset(0, -70),
+      Offset(-30, -85),
+      Offset(28, -95),
+    ]) {
+      canvas.drawCircle(
+        base + tip,
+        8,
+        Paint()..color = Color.lerp(c, Colors.white, .4)!,
+      );
     }
   }
 }
@@ -752,11 +825,23 @@ void _penguin(Canvas canvas, Offset c, double s, double t) {
     Paint()..color = const Color(0xFF2A3048),
   );
   canvas.drawOval(
-    Rect.fromCenter(center: o + Offset(0, s * .15), width: s * .85, height: s * 1.35),
+    Rect.fromCenter(
+      center: o + Offset(0, s * .15),
+      width: s * .85,
+      height: s * 1.35,
+    ),
     Paint()..color = Colors.white,
   );
-  canvas.drawCircle(o + Offset(-s * .18, -s * .45), s * .08, Paint()..color = const Color(0xFF2A3048));
-  canvas.drawCircle(o + Offset(s * .18, -s * .45), s * .08, Paint()..color = const Color(0xFF2A3048));
+  canvas.drawCircle(
+    o + Offset(-s * .18, -s * .45),
+    s * .08,
+    Paint()..color = const Color(0xFF2A3048),
+  );
+  canvas.drawCircle(
+    o + Offset(s * .18, -s * .45),
+    s * .08,
+    Paint()..color = const Color(0xFF2A3048),
+  );
   canvas.drawPath(
     Path()
       ..moveTo(o.dx - s * .12, o.dy - s * .32)
@@ -832,7 +917,11 @@ void _wreckFar(Canvas canvas, Size size, double camera, double time) {
       );
       canvas.drawCircle(Offset(x, base - 100), 10, anchor);
     } else {
-      final r = Rect.fromCenter(center: Offset(x, base - 22), width: 70, height: 44);
+      final r = Rect.fromCenter(
+        center: Offset(x, base - 22),
+        width: 70,
+        height: 44,
+      );
       canvas.drawRRect(
         RRect.fromRectAndRadius(r, const Radius.circular(8)),
         Paint()..color = const Color(0xFF9A6234),
@@ -888,7 +977,11 @@ void _glowFar(Canvas canvas, Size size, double camera, double time) {
   for (var i = 0; i < 6; i++) {
     final x = _wrap(i * 330.0 - camera * .35, w + 200) - 100;
     final y = h * (.2 + (i % 3) * .18) + math.sin(time * .8 + i) * 20;
-    final c = [const Color(0xFFFF8FD8), const Color(0xFF6CFFE4), const Color(0xFFB79CFF)][i % 3];
+    final c = [
+      const Color(0xFFFF8FD8),
+      const Color(0xFF6CFFE4),
+      const Color(0xFFB79CFF),
+    ][i % 3];
     canvas.drawCircle(
       Offset(x, y),
       34,
@@ -1022,7 +1115,13 @@ void _rainbowFar(Canvas canvas, Size size, double camera, double time) {
   }
 }
 
-void _floor(Canvas canvas, Size size, RaceWorld world, double camera, double time) {
+void _floor(
+  Canvas canvas,
+  Size size,
+  RaceWorld world,
+  double camera,
+  double time,
+) {
   final w = size.width, h = size.height;
   final top = h * .86;
   final path = Path()..moveTo(0, h);
@@ -1084,7 +1183,9 @@ void _particles(
       // Kar taneleri yavaşça iner.
       final flake = Paint()..color = Colors.white.withValues(alpha: .9);
       for (var i = 0; i < 30; i++) {
-        final x = _wrap(i * 97.0 - camera * .4 + math.sin(time + i) * 20, w + 40) - 20;
+        final x =
+            _wrap(i * 97.0 - camera * .4 + math.sin(time + i) * 20, w + 40) -
+            20;
         final y = _wrap(time * (25 + i % 5 * 6) + i * 53, h);
         canvas.drawCircle(Offset(x, y), 2.5 + (i % 3), flake);
       }
@@ -1095,7 +1196,11 @@ void _particles(
         final g = .5 + .5 * math.sin(time * 3 + i * 1.7);
         final c = world == RaceWorld.glow
             ? const Color(0xFF6CFFE4)
-            : [const Color(0xFFFF8FD8), const Color(0xFFFFE27A), const Color(0xFF8FCBFF)][i % 3];
+            : [
+                const Color(0xFFFF8FD8),
+                const Color(0xFFFFE27A),
+                const Color(0xFF8FCBFF),
+              ][i % 3];
         canvas.drawCircle(
           Offset(x, y),
           2 + g * 3,

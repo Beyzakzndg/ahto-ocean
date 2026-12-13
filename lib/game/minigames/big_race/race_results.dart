@@ -37,7 +37,8 @@ class _RaceResults extends StatelessWidget {
           tween: Tween(begin: .6, end: 1),
           duration: const Duration(milliseconds: 600),
           curve: Curves.elasticOut,
-          builder: (context, s, child) => Transform.scale(scale: s, child: child),
+          builder: (context, s, child) =>
+              Transform.scale(scale: s, child: child),
           child: LayoutBuilder(
             builder: (context, c) {
               final compact = c.maxHeight < 560;
@@ -196,7 +197,7 @@ class _GiftReveal extends StatelessWidget {
               child: Transform.scale(
                 scale: .5 + v * .5,
                 child: showItem
-                    ? ShopItemArt(itemId!, size: 76, animate: true)
+                    ? ShopItemArt(itemId, size: 76, animate: true)
                     : const _CoinPile(),
               ),
             ),

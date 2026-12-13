@@ -121,13 +121,7 @@ class _RaceMapState extends State<_RaceMap> {
     );
   }
 
-  Widget _node(
-    RaceService race,
-    int n,
-    Offset at,
-    double size,
-    int current,
-  ) {
+  Widget _node(RaceService race, int n, Offset at, double size, int current) {
     final unlocked = race.isUnlocked(n);
     final stars = race.starsOf(n);
     final isCurrent = n == current && unlocked;
