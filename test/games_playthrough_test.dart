@@ -1,5 +1,11 @@
 // Yeni mini oyunların baştan sona oynanabildiğini ve ödül verdiğini doğrular.
+import 'dart:math';
+
 import 'package:ahto_ocean/app/ahto_ocean_app.dart';
+import 'package:ahto_ocean/game/minigames/park/sub_train_page.dart'
+    show subTrainLevels;
+import 'package:ahto_ocean/game/minigames/town/ice_cream_page.dart'
+    show iceCreamOrders;
 import 'package:ahto_ocean/models/game_catalog.dart';
 import 'package:ahto_ocean/models/ocean_region.dart';
 import 'package:ahto_ocean/screens/minigame_screen.dart';
@@ -225,6 +231,124 @@ void main() {
           const Duration(milliseconds: 800),
         );
         await tester.pump(const Duration(milliseconds: 50));
+      }
+    });
+  });
+
+  testWidgets('Penguen Bakımı (3 seviye)', (tester) async {
+    await playGame(tester, MiniGameKind.penguinCare, (tester) async {
+      for (var lv = 0; lv < 3; lv++) {
+        final c = tester.getCenter(find.byKey(const Key('penguin')));
+        for (var k = 0; k < 4; k++) {
+          if (find.byKey(const Key('fish_0')).evaluate().isNotEmpty) break;
+          await tester.timedDragFrom(
+            c - const Offset(60, 0),
+            const Offset(120, 0),
+            const Duration(seconds: 1),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        for (var f = 0; f < 2 + lv; f++) {
+          final from = find.byKey(const Key('fish_0'));
+          final to = tester.getCenter(find.byKey(const Key('penguin_beak')));
+          await tester.drag(from, to - tester.getCenter(from));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        await frames(tester, 10, 100);
+        await tester.tap(find.byKey(const Key('scarf_1')));
+        await frames(tester, 35, 100);
+      }
+    });
+  });
+
+  testWidgets('Pasta Süsleme (3 seviye)', (tester) async {
+    await playGame(tester, MiniGameKind.cake, (tester) async {
+      for (var lv = 0; lv < 3; lv++) {
+        for (var i = 0; i <= lv; i++) {
+          await tester.tap(find.byKey(Key('layer_$i')));
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await frames(tester, 10, 100);
+        final top = tester.getRect(find.byKey(const Key('cake_top')));
+        await tester.timedDragFrom(
+          top.centerLeft + const Offset(2, 0),
+          Offset(top.width - 4, 0),
+          const Duration(milliseconds: 1500),
+        );
+        await frames(tester, 3, 100);
+        await tester.tap(find.byKey(const Key('deco_candle')));
+        for (var k = 0; k < 3 + lv; k++) {
+          await tester.tapAt(top.center + Offset((k - 2) * 20.0, 0));
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        await frames(tester, 35, 100);
+      }
+    });
+  });
+
+  testWidgets('Dondurma Hazırlama (3 seviye)', (tester) async {
+    await playGame(tester, MiniGameKind.iceCream, (tester) async {
+      for (var lv = 0; lv < iceCreamOrders.length; lv++) {
+        for (final order in iceCreamOrders[lv]) {
+          for (final flavor in order) {
+            await tester.tap(find.byKey(Key('tub_$flavor')));
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          await frames(tester, 5, 100);
+          final from = find.byKey(const Key('ice_cream'));
+          final to = tester.getCenter(find.byKey(const Key('customer')));
+          await tester.drag(from, to - tester.getCenter(from));
+          await frames(tester, 16, 100);
+        }
+        await frames(tester, 25, 100);
+      }
+    });
+  });
+
+  testWidgets('Araba Yıkama (3 seviye)', (tester) async {
+    await playGame(tester, MiniGameKind.carWash, (tester) async {
+      for (var lv = 0; lv < 3; lv++) {
+        await frames(tester, 15, 100);
+        await tester.tap(find.byKey(const Key('sprinkler')));
+        await frames(tester, 30, 100);
+        final crank = tester.getRect(find.byKey(const Key('crank')));
+        final r = crank.width * .3;
+        final g = await tester.startGesture(crank.center + Offset(r, 0));
+        for (var k = 1; k <= 16 * 6; k++) {
+          final a = k * 3.14159 / 8;
+          await g.moveTo(crank.center + Offset(r * cos(a), r * sin(a)));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await g.up();
+        await frames(tester, 20, 100);
+        for (var k = 0; k < 3; k++) {
+          await tester.tap(find.byKey(const Key('dryer')));
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+        await frames(tester, 55, 100);
+      }
+    });
+  });
+
+  testWidgets('Denizaltı Treni (3 seviye)', (tester) async {
+    await playGame(tester, MiniGameKind.subTrain, (tester) async {
+      for (final stops in subTrainLevels) {
+        for (final stop in stops) {
+          await frames(tester, 20, 100);
+          final piece = stop.piece;
+          if (piece != null) {
+            final from = find.byKey(Key('piece_${piece.name}'));
+            final to = tester.getCenter(find.byKey(const Key('gap_target')));
+            await tester.drag(from, to - tester.getCenter(from));
+          } else {
+            for (var i = 0; i < stop.riders; i++) {
+              await tester.tap(find.byKey(Key('passenger_$i')));
+              await tester.pump(const Duration(milliseconds: 200));
+            }
+          }
+          await frames(tester, 25, 100);
+        }
+        await frames(tester, 25, 100);
       }
     });
   });

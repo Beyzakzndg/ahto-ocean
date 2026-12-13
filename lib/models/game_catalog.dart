@@ -184,7 +184,12 @@ abstract final class GameCatalog {
       ('care_ahto_bath', "Ahto'nun Banyosu", null, null),
       ('care_hair_salon', 'Deniz Canlıları Kuaförü', null, null),
       ('care_hurt_star', 'Yaralı Deniz Yıldızı', null, null),
-      ('care_penguin', 'Penguen Bakımı', null, null),
+      (
+        'care_penguin',
+        'Penguen Bakımı',
+        MiniGameKind.penguinCare,
+        SeaItem.waterShell,
+      ),
     ]),
     ..._world(GameWorld.treasureIsland, [
       (
@@ -211,7 +216,12 @@ abstract final class GameCatalog {
         SeaItem.toyDolphin,
       ),
       ('park_bubble_basket', 'Baloncuk Basketbolu', null, null),
-      ('park_sub_train', 'Denizaltı Treni', null, null),
+      (
+        'park_sub_train',
+        'Denizaltı Treni',
+        MiniGameKind.subTrain,
+        SeaItem.captainHat,
+      ),
       ('park_bowling', 'Su Altı Bowlingi', null, null),
       ('park_fish_maze', 'Balık Labirenti', null, null),
       ('park_balloons', 'Balon Uçurma', null, null),
@@ -222,11 +232,21 @@ abstract final class GameCatalog {
     ]),
     ..._world(GameWorld.ahtoTown, [
       ('town_pizza', 'Pizza Yapma', MiniGameKind.oceanKitchen, SeaItem.cheese),
-      ('town_cake', 'Pasta Süsleme', null, null),
-      ('town_ice_cream', 'Dondurma Hazırlama', null, null),
+      ('town_cake', 'Pasta Süsleme', MiniGameKind.cake, SeaItem.berry),
+      (
+        'town_ice_cream',
+        'Dondurma Hazırlama',
+        MiniGameKind.iceCream,
+        SeaItem.pearl,
+      ),
       ('town_juice', 'Meyve Suyu Yapma', null, null),
       ('town_market', 'Market Alışverişi', null, null),
-      ('town_car_wash', 'Araba Yıkama', null, null),
+      (
+        'town_car_wash',
+        'Araba Yıkama',
+        MiniGameKind.carWash,
+        SeaItem.soap,
+      ),
       ('town_garden_water', 'Bahçe Sulama', null, null),
       ('town_toy_repair', 'Oyuncak Tamiri', null, null),
       ('town_aquarium', 'Akvaryum Tasarlama', null, null),

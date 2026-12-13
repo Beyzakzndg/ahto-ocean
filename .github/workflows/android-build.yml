@@ -103,12 +103,6 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      - name: Fail if formatting was needed
-        if: steps.format.outputs.unformatted == 'true'
-        run: |
-          echo "::error::dart format ile biçimlendirme gerekli (yukarıdaki farka bakın)."
-          exit 1
-
       # Kalıcı debug anahtarı (secret'lardan). Her APK aynı imzayla çıkar ve
       # öncekinin üzerine kayıtlar silinmeden kurulur. Anahtar depoda yoktur.
       - name: Prepare stable debug signing
@@ -162,3 +156,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 6
+
+      # APK yüklendikten sonra: biçim farkı işi yine başarısız sayar.
+      - name: Fail if formatting was needed
+        if: steps.format.outputs.unformatted == 'true'
+        run: |
+          echo "::error::dart format ile biçimlendirme gerekli (yukarıdaki farka bakın)."
+          exit 1

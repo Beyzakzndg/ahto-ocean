@@ -21,6 +21,13 @@ enum MiniGameKind {
   // Bakım Merkezi
   dolphinDoctor,
   sharkTeeth,
+  penguinCare,
+  // Ahto Kasabası
+  cake,
+  iceCream,
+  carWash,
+  // Eğlence Parkı
+  subTrain,
 }
 
 class OceanRegion {
@@ -185,5 +192,45 @@ const oceanRegions = <OceanRegion>[
     kind: MiniGameKind.sharkTeeth,
     color: Color(0xFF8FAFC6),
     icon: Icons.cleaning_services_rounded,
+  ),
+  OceanRegion(
+    id: 31,
+    title: 'Penguen Bakımı',
+    subtitle: 'Kurula, doyur ve atkısını sar',
+    kind: MiniGameKind.penguinCare,
+    color: Color(0xFF8FD3F5),
+    icon: Icons.ac_unit_rounded,
+  ),
+  OceanRegion(
+    id: 32,
+    title: 'Pasta Süsleme',
+    subtitle: 'Katları diz, kremayı yay, süsle',
+    kind: MiniGameKind.cake,
+    color: Color(0xFFFF9FB6),
+    icon: Icons.cake_rounded,
+  ),
+  OceanRegion(
+    id: 33,
+    title: 'Dondurma Hazırlama',
+    subtitle: 'Siparişe bak, topları diz',
+    kind: MiniGameKind.iceCream,
+    color: Color(0xFF9EE6C0),
+    icon: Icons.icecream_rounded,
+  ),
+  OceanRegion(
+    id: 34,
+    title: 'Araba Yıkama',
+    subtitle: 'Su, fırça ve fan ile parlat',
+    kind: MiniGameKind.carWash,
+    color: Color(0xFF4FB6FF),
+    icon: Icons.local_car_wash_rounded,
+  ),
+  OceanRegion(
+    id: 35,
+    title: 'Denizaltı Treni',
+    subtitle: 'Rayları tamamla, arkadaşları bindir',
+    kind: MiniGameKind.subTrain,
+    color: Color(0xFFFFC107),
+    icon: Icons.train_rounded,
   ),
 ];

@@ -7,7 +7,7 @@ import 'package:ahto_ocean/widgets/shop_item_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Dünyalardaki oynanabilir oyun sayısı (Büyük Okyanus Yarışı hariç).
-const expectedPlayable = 17;
+const expectedPlayable = 22;
 
 void main() {
   test('5 dünya × 10 oyun, benzersiz kimlikler', () {
