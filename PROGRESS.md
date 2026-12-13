@@ -233,3 +233,47 @@ Görsel kontrol: ekranlar geçici bir test ile PNG olarak çizilip incelendi; ge
 - Kaplumbağa, diş fırçalama, baloncuk savaşı, hazine avı iyileştirmeleri.
 - 43 "Yakında" oyun (toplam 50 oynanabilir hedefi).
 - Hiçbir şey yayına hazır olarak işaretlenmedi.
+
+## Oturum 7 – Konuşmasız oyun, görseller ve yeni oyunlar (13 Aralık 2026)
+
+### Konuşma (TTS) tamamen kaldırıldı
+- `flutter_tts` paketi, sesli yönlendirme ayarı, "Tekrar dinle" düğmeleri,
+  `voice_lines.dart` ve Android TTS sorgusu kaldırıldı. Hiçbir metin sesli
+  okunmaz, karakterler konuşmaz.
+- Yerine konuşmasız neşe sesleri (kıkırdama, alkış, boing, cıvıltı, tada).
+- Yönlendirme artık animasyonlu el (dokun / sürükle / ovala), kesik çizgili
+  ok izi, parlayan hedefler ve halkalarla yapılır (`lib/widgets/guide_hand.dart`).
+- Her oyunun kendi müziği var: `assets/audio/music/game_<id>.ogg` (51 parça,
+  `tool/generate_audio.py --games` ile üretildi).
+
+### Mevcut oyunların geliştirilmesi
+- Batık Gemi Keşfi: 3D batık gemi, 3D ipucu nesneleri, anahtar ve sandık.
+- Balina Diş Fırçalama: 3D orka (önden), diş diş temizleme, macun/köpük/durulama.
+- Kaplumbağa Banyosu: 3D kaplumbağa (üzgün → mutlu), sabun, sünger, duş.
+- Baloncuk Savaşı: zincirleme patlayan, altın ve gökkuşağı baloncuklar.
+
+### Yeni oyunlar (10)
+Mercan Krallığı: Yengeç Yakalama, İnci Toplama, Deniz Yıldızı Eşleştirme,
+Mercan Boyama, Balık Besleme, Denizanası Dansı, Kabuk Bulmaca, Mercan Bahçesi.
+Bakım Merkezi: Yunus Doktoru, Köpek Balığı Diş Bakımı.
+Hepsi ortak `MiniGameShell` ile altın ödülü, kilit sistemi ve tebrik
+kartına bağlı. Süre baskısı, ceza veya kaybetme yok.
+
+### Oynanabilir oyun sayısı (gerçek)
+- Dünyalardaki oyunlar: 17 / 50
+- Büyük Okyanus Yarışı dahil toplam: **18**
+- Kalan 33 oyun katalogda "Yakında" olarak görünür, kilidi açılamaz.
+
+### Doğrulama
+- `flutter analyze`: sorun yok.
+- `flutter test`: 39 test geçti. Yeni `test/games_playthrough_test.dart`
+  10 yeni oyunun her birini baştan sona oynar ve ödülün verildiğini doğrular.
+- Gerçek cihaz / emülatör testi bu oturumda **yapılmadı**. Hiçbir şey
+  yayına hazır olarak işaretlenmedi.
+
+### Bilinenler
+- `6b25ca9` derlemesi GitHub Actions'ta Maven sunucusunun geçici
+  "429 Too Many Requests" hatasıyla düştü (`flutter_tts` bağımlılığında).
+  Paket artık kaldırıldığı için sonraki derlemede bu adım yok.
+- Yeni commit'ler (`872ff5c`, `96e172d`, `c4eb387` ve sonrası) henüz
+  GitHub'a gönderilmedi; gönderim kullanıcı onayı bekliyor.
