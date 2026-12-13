@@ -266,7 +266,9 @@ class _SubTrainPageState extends State<SubTrainPage>
                         onWillAcceptWithDetails: (d) {
                           final ok = d.data == stop.piece;
                           setState(() => _hoverGap = ok);
-                          if (!ok) AudioService.instance.play(Sfx.hmm, volume: .5);
+                          if (!ok) {
+                            AudioService.instance.play(Sfx.hmm, volume: .5);
+                          }
                           return ok;
                         },
                         onLeave: (_) => setState(() => _hoverGap = false),
