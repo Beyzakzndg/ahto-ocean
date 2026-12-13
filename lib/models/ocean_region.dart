@@ -15,6 +15,12 @@ enum MiniGameKind {
   starMatch,
   coralPainting,
   fishFeeding,
+  jellyDance,
+  shellPuzzle,
+  coralGarden,
+  // Bakım Merkezi
+  dolphinDoctor,
+  sharkTeeth,
 }
 
 class OceanRegion {
@@ -139,5 +145,45 @@ const oceanRegions = <OceanRegion>[
     kind: MiniGameKind.fishFeeding,
     color: Color(0xFF4FC3F7),
     icon: Icons.set_meal_rounded,
+  ),
+  OceanRegion(
+    id: 26,
+    title: 'Denizanası Dansı',
+    subtitle: 'Dansı izle, aynı sırayla dokun',
+    kind: MiniGameKind.jellyDance,
+    color: Color(0xFF9B8CFF),
+    icon: Icons.music_note_rounded,
+  ),
+  OceanRegion(
+    id: 27,
+    title: 'Kabuk Bulmaca',
+    subtitle: 'Kabukları aynı şekle sürükle',
+    kind: MiniGameKind.shellPuzzle,
+    color: Color(0xFFFF8FB1),
+    icon: Icons.extension_rounded,
+  ),
+  OceanRegion(
+    id: 28,
+    title: 'Mercan Bahçesi',
+    subtitle: 'Tohum dik, sula, büyüt',
+    kind: MiniGameKind.coralGarden,
+    color: Color(0xFF4FD1C5),
+    icon: Icons.local_florist_rounded,
+  ),
+  OceanRegion(
+    id: 29,
+    title: 'Yunus Doktoru',
+    subtitle: 'Parlayan aleti hastaya götür',
+    kind: MiniGameKind.dolphinDoctor,
+    color: Color(0xFF6FD3FF),
+    icon: Icons.medical_services_rounded,
+  ),
+  OceanRegion(
+    id: 30,
+    title: 'Köpek Balığı Diş Bakımı',
+    subtitle: 'Takılanları çıkar, dişleri parlat',
+    kind: MiniGameKind.sharkTeeth,
+    color: Color(0xFF8FAFC6),
+    icon: Icons.cleaning_services_rounded,
   ),
 ];

@@ -135,9 +135,24 @@ abstract final class GameCatalog {
         MiniGameKind.fishFeeding,
         SeaItem.seaweedLeaf,
       ),
-      ('coral_jelly_dance', 'Denizanası Dansı', null, null),
-      ('coral_shell_puzzle', 'Kabuk Bulmaca', null, null),
-      ('coral_garden', 'Mercan Bahçesi', null, null),
+      (
+        'coral_jelly_dance',
+        'Denizanası Dansı',
+        MiniGameKind.jellyDance,
+        SeaItem.seaPlant,
+      ),
+      (
+        'coral_shell_puzzle',
+        'Kabuk Bulmaca',
+        MiniGameKind.shellPuzzle,
+        SeaItem.seashell,
+      ),
+      (
+        'coral_garden',
+        'Mercan Bahçesi',
+        MiniGameKind.coralGarden,
+        SeaItem.coralBush,
+      ),
     ]),
     ..._world(GameWorld.careCenter, [
       (
@@ -152,8 +167,18 @@ abstract final class GameCatalog {
         MiniGameKind.turtleCleaning,
         SeaItem.sponge,
       ),
-      ('care_dolphin_doctor', 'Yunus Doktoru', null, null),
-      ('care_shark_teeth', 'Köpek Balığı Diş Bakımı', null, null),
+      (
+        'care_dolphin_doctor',
+        'Yunus Doktoru',
+        MiniGameKind.dolphinDoctor,
+        SeaItem.toyDolphin,
+      ),
+      (
+        'care_shark_teeth',
+        'Köpek Balığı Diş Bakımı',
+        MiniGameKind.sharkTeeth,
+        SeaItem.toothbrush,
+      ),
       ('care_crab_clean', 'Yengeç Temizleme', null, null),
       ('care_fish_hospital', 'Balık Hastanesi', null, null),
       ('care_ahto_bath', "Ahto'nun Banyosu", null, null),

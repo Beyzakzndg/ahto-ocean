@@ -53,25 +53,21 @@ class _StarMatchPageState extends State<StarMatchPage> {
     setState(() => _open.add(i));
     if (_open.length < 2) return;
     final [a, b] = _open.toList();
-    if (_cards[a] == _cards[b]) {
-      _timer = Timer(const Duration(milliseconds: 380), () {
+    final matches = _cards[a] == _cards[b];
+    _busy = true;
+    _timer = Timer(Duration(milliseconds: matches ? 380 : 950), () {
+      if (matches) {
         AudioService.instance.play(Sfx.sparkle);
         AudioService.instance.play(Sfx.giggle, volume: .6);
-        setState(() {
-          _matched.addAll(_open);
-          _open.clear();
-        });
-      });
-    } else {
-      _busy = true;
-      _timer = Timer(const Duration(milliseconds: 950), () {
+      } else {
         AudioService.instance.play(Sfx.hmm, volume: .6);
-        setState(() {
-          _open.clear();
-          _busy = false;
-        });
+      }
+      setState(() {
+        if (matches) _matched.addAll([a, b]);
+        _open.clear();
+        _busy = false;
       });
-    }
+    });
   }
 
   @override
