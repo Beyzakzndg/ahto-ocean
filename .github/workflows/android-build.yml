@@ -35,7 +35,25 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+
+      # Gradle bağımlılık ve wrapper önbelleği (yalnızca main dalı yazar).
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # Maven Central 429 hatalarına karşı: ayna depo + daha çok HTTP denemesi.
+      - name: Configure Gradle network resilience
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cp .github/ci/maven-mirror.init.gradle.kts ~/.gradle/init.d/
+          cat >> ~/.gradle/gradle.properties <<'PROPS'
+          systemProp.org.gradle.internal.http.connectionTimeout=60000
+          systemProp.org.gradle.internal.http.socketTimeout=60000
+          systemProp.org.gradle.internal.repository.max.retries=6
+          systemProp.org.gradle.internal.repository.initial.backoff=2000
+          PROPS
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -75,8 +93,22 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      # Geçici sunucu hatalarında (429/5xx) bekleyip en fazla 3 kez dener.
       - name: Build debug APK
-        run: flutter build apk --debug --no-pub
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --debug --no-pub; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              wait=$((attempt * 90))
+              echo "::warning::Derleme denemesi $attempt başarısız; ${wait} sn bekleyip yeniden deneniyor."
+              sleep "$wait"
+            fi
+          done
+          echo "::error::Derleme 3 denemede de başarısız oldu."
+          exit 1
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v6
