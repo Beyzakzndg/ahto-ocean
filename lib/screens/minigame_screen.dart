@@ -2,6 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game/minigames/big_race/big_race_page.dart';
 import '../game/minigames/bubble_battle/bubble_battle_page.dart';
+import '../game/minigames/coral/coral_painting_page.dart';
+import '../game/minigames/coral/crab_catch_page.dart';
+import '../game/minigames/coral/fish_feeding_page.dart';
+import '../game/minigames/coral/pearl_collect_page.dart';
+import '../game/minigames/coral/star_match_page.dart';
 import '../game/minigames/dolphin_race/dolphin_race_page.dart';
 import '../game/minigames/fish_rescue/fish_rescue_page.dart';
 import '../game/minigames/ocean_kitchen/ocean_kitchen_page.dart';
@@ -38,6 +43,11 @@ class MiniGameScreen extends StatelessWidget {
       MiniGameKind.oceanKitchen => OceanKitchenPage(region: region),
       MiniGameKind.dolphinRace => DolphinRacePage(region: region),
       MiniGameKind.bigRace => BigRacePage(region: region),
+      MiniGameKind.crabCatch => CrabCatchPage(region: region),
+      MiniGameKind.pearlCollect => PearlCollectPage(region: region),
+      MiniGameKind.starMatch => StarMatchPage(region: region),
+      MiniGameKind.coralPainting => CoralPaintingPage(region: region),
+      MiniGameKind.fishFeeding => FishFeedingPage(region: region),
     };
   }
 }

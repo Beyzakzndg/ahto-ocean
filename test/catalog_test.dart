@@ -6,6 +6,9 @@ import 'package:ahto_ocean/models/shop_catalog.dart';
 import 'package:ahto_ocean/widgets/shop_item_art.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Dünyalardaki oynanabilir oyun sayısı (Büyük Okyanus Yarışı hariç).
+const expectedPlayable = 12;
+
 void main() {
   test('5 dünya × 10 oyun, benzersiz kimlikler', () {
     expect(GameCatalog.games, hasLength(50));
@@ -17,13 +20,16 @@ void main() {
     expect(GameCatalog.byId(GameCatalog.firstFreeGameId)!.price, 0);
   });
 
-  test('mevcut yedi mini oyun katalogda oynanabilir', () {
+  test('oynanabilir oyunlar katalogda ve bölgeleriyle eşleşik', () {
     for (final region in oceanRegions) {
       final game = GameCatalog.forKind(region.kind);
       expect(game, isNotNull, reason: region.title);
       expect(game!.region, same(region));
     }
-    expect(GameCatalog.games.where((g) => g.playable), hasLength(7));
+    expect(
+      GameCatalog.games.where((g) => g.playable),
+      hasLength(expectedPlayable),
+    );
     for (final id in GameCatalog.legacyRegionGame.values) {
       expect(GameCatalog.byId(id)?.playable, isTrue, reason: id);
     }

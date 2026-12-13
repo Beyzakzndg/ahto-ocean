@@ -59,10 +59,11 @@ void main() {
     expect(await s.unlocks.unlock(fish), UnlockResult.unlocked);
     expect(s.economy.coins, 300 - fish.price);
     expect(await s.unlocks.unlock(fish), UnlockResult.alreadyUnlocked);
-    expect(
-      await s.unlocks.unlock(_game('coral_crab_catch')),
-      UnlockResult.notAvailable,
-    );
+    // Henüz yapılmamış ("Yakında") bir oyun varsa kilidi açılamaz.
+    final soon = GameCatalog.games.where((g) => !g.playable);
+    if (soon.isNotEmpty) {
+      expect(await s.unlocks.unlock(soon.first), UnlockResult.notAvailable);
+    }
 
     final reloaded = await GameServices.load();
     expect(reloaded.unlocks.isUnlocked(fish.id), isTrue);

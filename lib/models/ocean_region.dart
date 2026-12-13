@@ -9,6 +9,12 @@ enum MiniGameKind {
   oceanKitchen,
   dolphinRace,
   bigRace,
+  // Mercan Krallığı
+  crabCatch,
+  pearlCollect,
+  starMatch,
+  coralPainting,
+  fishFeeding,
 }
 
 class OceanRegion {
@@ -93,5 +99,45 @@ const oceanRegions = <OceanRegion>[
     kind: MiniGameKind.bigRace,
     color: Color(0xFF3FB8E8),
     icon: Icons.flag_rounded,
+  ),
+  OceanRegion(
+    id: 21,
+    title: 'Yengeç Yakalama',
+    subtitle: 'Kumdan çıkan yengeçlere dokun',
+    kind: MiniGameKind.crabCatch,
+    color: Color(0xFFFF8A65),
+    icon: Icons.beach_access_rounded,
+  ),
+  OceanRegion(
+    id: 22,
+    title: 'İnci Toplama',
+    subtitle: 'Ahto ile yüz, incileri topla',
+    kind: MiniGameKind.pearlCollect,
+    color: Color(0xFFB39DDB),
+    icon: Icons.circle_rounded,
+  ),
+  OceanRegion(
+    id: 23,
+    title: 'Deniz Yıldızı Eşleştirme',
+    subtitle: 'Kartları çevir, eşleri bul',
+    kind: MiniGameKind.starMatch,
+    color: Color(0xFFFFB347),
+    icon: Icons.star_rounded,
+  ),
+  OceanRegion(
+    id: 24,
+    title: 'Mercan Boyama',
+    subtitle: 'Renk seç, resme dokun',
+    kind: MiniGameKind.coralPainting,
+    color: Color(0xFFFF6B8B),
+    icon: Icons.palette_rounded,
+  ),
+  OceanRegion(
+    id: 25,
+    title: 'Balık Besleme',
+    subtitle: 'Suya dokun, balıkları doyur',
+    kind: MiniGameKind.fishFeeding,
+    color: Color(0xFF4FC3F7),
+    icon: Icons.set_meal_rounded,
   ),
 ];

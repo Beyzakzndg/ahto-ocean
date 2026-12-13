@@ -272,12 +272,17 @@ class _RewardChip extends StatelessWidget {
                 children: [
                   const CoinIcon(size: 36),
                   const SizedBox(width: 8),
-                  Text(
-                    '+$reward altın',
-                    style: const TextStyle(
-                      color: Color(0xFFB0700F),
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '+$reward altın',
+                        style: const TextStyle(
+                          color: Color(0xFFB0700F),
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
                     ),
                   ),
                 ],
