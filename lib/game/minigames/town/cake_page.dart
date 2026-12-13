@@ -31,11 +31,7 @@ const _layerColors = [
   Color(0xFFB9E6A5), // fıstıklı
 ];
 
-const _frostColors = [
-  Color(0xFFFFFFFF),
-  Color(0xFFFFD6E6),
-  Color(0xFFD9F1FF),
-];
+const _frostColors = [Color(0xFFFFFFFF), Color(0xFFFFD6E6), Color(0xFFD9F1FF)];
 
 class _Placed {
   _Placed(this.kind, this.x, this.at);
@@ -137,7 +133,8 @@ class _CakePageState extends State<CakePage>
 
   double get _levelProgress => switch (_step) {
     _Step.layers => _layers.length / _layersNeeded / 3,
-    _Step.frost => 1 / 3 + _frosted.where((f) => f).length / _frosted.length / 3,
+    _Step.frost =>
+      1 / 3 + _frosted.where((f) => f).length / _frosted.length / 3,
     _Step.decorate => 2 / 3 + _placed.length / _decosNeeded / 3,
   };
 
@@ -339,7 +336,13 @@ class _BakeryBackdrop extends CustomPainter {
     // Pencereden geçen balık.
     final fx = win.dx - r + ((t / (math.pi * 2)) % 1) * r * 2.4;
     final fish = Path()
-      ..addOval(Rect.fromCenter(center: Offset(fx, win.dy), width: r * .45, height: r * .25))
+      ..addOval(
+        Rect.fromCenter(
+          center: Offset(fx, win.dy),
+          width: r * .45,
+          height: r * .25,
+        ),
+      )
       ..moveTo(fx - r * .2, win.dy)
       ..lineTo(fx - r * .36, win.dy - r * .12)
       ..lineTo(fx - r * .36, win.dy + r * .12)
@@ -347,7 +350,10 @@ class _BakeryBackdrop extends CustomPainter {
     canvas.drawPath(fish, Paint()..color = const Color(0xFFFFB347));
     for (var i = 0; i < 4; i++) {
       canvas.drawCircle(
-        Offset(win.dx + r * (.5 - i * .3), win.dy + r * .6 - ((t * 20 + i * 30) % (r * 1.6))),
+        Offset(
+          win.dx + r * (.5 - i * .3),
+          win.dy + r * .6 - ((t * 20 + i * 30) % (r * 1.6)),
+        ),
         4,
         Paint()..color = Colors.white.withValues(alpha: .6),
       );
@@ -363,18 +369,34 @@ class _BakeryBackdrop extends CustomPainter {
     // Raf ve kavanozlar.
     final shelfY = h * .5;
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(w * .3, shelfY, w * .34, 14), const Radius.circular(5)),
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * .3, shelfY, w * .34, 14),
+        const Radius.circular(5),
+      ),
       Paint()..color = const Color(0xFFB57A4E),
     );
-    const jars = [Color(0xFFFF8FA8), Color(0xFF9BE07A), Color(0xFF7FC8FF), Color(0xFFFFD25E)];
+    const jars = [
+      Color(0xFFFF8FA8),
+      Color(0xFF9BE07A),
+      Color(0xFF7FC8FF),
+      Color(0xFFFFD25E),
+    ];
     for (var i = 0; i < jars.length; i++) {
-      final jr = Rect.fromLTWH(w * (.32 + i * .08), shelfY - h * .12, w * .055, h * .12);
+      final jr = Rect.fromLTWH(
+        w * (.32 + i * .08),
+        shelfY - h * .12,
+        w * .055,
+        h * .12,
+      );
       canvas.drawRRect(
         RRect.fromRectAndRadius(jr, const Radius.circular(10)),
         Paint()..color = Colors.white.withValues(alpha: .7),
       );
       canvas.drawRRect(
-        RRect.fromRectAndRadius(jr.deflate(5).translate(0, 6), const Radius.circular(8)),
+        RRect.fromRectAndRadius(
+          jr.deflate(5).translate(0, 6),
+          const Radius.circular(8),
+        ),
         Paint()..color = jars[i],
       );
       canvas.drawRect(
@@ -399,7 +421,10 @@ class _BakeryBackdrop extends CustomPainter {
     for (var x = 0.0; x < w; x += 60) {
       canvas.drawLine(Offset(x, h * .62), Offset(x - 40, h), tile);
     }
-    canvas.drawRect(Rect.fromLTWH(0, h * .62, w, 8), Paint()..color = const Color(0xFFFF9FB6));
+    canvas.drawRect(
+      Rect.fromLTWH(0, h * .62, w, 8),
+      Paint()..color = const Color(0xFFFF9FB6),
+    );
   }
 
   @override
@@ -433,8 +458,15 @@ class _CakePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final l = layout;
     // Tabak.
-    final plate = Rect.fromCenter(center: l.plate, width: l.cakeW * 1.35, height: l.layerH * .55);
-    canvas.drawOval(plate.translate(0, 6), Paint()..color = const Color(0x33000000));
+    final plate = Rect.fromCenter(
+      center: l.plate,
+      width: l.cakeW * 1.35,
+      height: l.layerH * .55,
+    );
+    canvas.drawOval(
+      plate.translate(0, 6),
+      Paint()..color = const Color(0x33000000),
+    );
     canvas.drawOval(
       plate,
       Paint()
@@ -453,7 +485,9 @@ class _CakePainter extends CustomPainter {
     // Katlar (yukarıdan düşerek gelir).
     for (var i = 0; i < layers.length; i++) {
       final age = (now - layerAt[i]).inMilliseconds / 500;
-      final fall = age >= 1 ? 0.0 : (1 - Curves.bounceOut.transform(age.clamp(0, 1).toDouble()));
+      final fall = age >= 1
+          ? 0.0
+          : (1 - Curves.bounceOut.transform(age.clamp(0, 1).toDouble()));
       final r = l.layerRect(i).translate(0, -fall * l.screen.height * .5);
       _layer(canvas, r, layers[i]);
     }
@@ -476,7 +510,12 @@ class _CakePainter extends CustomPainter {
       for (var b = 0; b < bins; b++) {
         if (!frosted![b]) continue;
         final x0 = top.left + top.width * b / bins;
-        final cell = Rect.fromLTWH(x0 - 2, top.top, top.width / bins + 4, top.height * 1.4);
+        final cell = Rect.fromLTWH(
+          x0 - 2,
+          top.top,
+          top.width / bins + 4,
+          top.height * 1.4,
+        );
         canvas.drawRRect(
           RRect.fromRectAndRadius(cell, Radius.circular(top.height * .5)),
           Paint()..color = frost,
@@ -485,7 +524,10 @@ class _CakePainter extends CustomPainter {
         if (b.isEven) {
           canvas.drawOval(
             Rect.fromCenter(
-              center: Offset(x0 + top.width / bins / 2, top.bottom + top.height * .5),
+              center: Offset(
+                x0 + top.width / bins / 2,
+                top.bottom + top.height * .5,
+              ),
               width: top.width / bins * .6,
               height: top.height * 1.2,
             ),
@@ -510,7 +552,10 @@ class _CakePainter extends CustomPainter {
       for (final p in placed) {
         final age = (now - p.at).inMilliseconds / 350;
         final pop = Curves.elasticOut.transform(age.clamp(0, 1).toDouble());
-        final at = Offset(top.center.dx + p.x * top.width, top.top + top.height * .2);
+        final at = Offset(
+          top.center.dx + p.x * top.width,
+          top.top + top.height * .2,
+        );
         _decoration(canvas, p.kind, at, l.layerH * .42 * pop, t);
       }
     }
@@ -580,15 +625,34 @@ void _decoration(Canvas canvas, Deco kind, Offset at, double s, double t) {
     case Deco.strawberry:
       final berry = Path()
         ..moveTo(at.dx, at.dy + s * .55)
-        ..quadraticBezierTo(at.dx - s * .6, at.dy - s * .1, at.dx - s * .3, at.dy - s * .4)
-        ..quadraticBezierTo(at.dx, at.dy - s * .55, at.dx + s * .3, at.dy - s * .4)
-        ..quadraticBezierTo(at.dx + s * .6, at.dy - s * .1, at.dx, at.dy + s * .55);
+        ..quadraticBezierTo(
+          at.dx - s * .6,
+          at.dy - s * .1,
+          at.dx - s * .3,
+          at.dy - s * .4,
+        )
+        ..quadraticBezierTo(
+          at.dx,
+          at.dy - s * .55,
+          at.dx + s * .3,
+          at.dy - s * .4,
+        )
+        ..quadraticBezierTo(
+          at.dx + s * .6,
+          at.dy - s * .1,
+          at.dx,
+          at.dy + s * .55,
+        );
       canvas.drawPath(
         berry,
         Paint()
           ..shader = RadialGradient(
             center: const Alignment(-.3, -.4),
-            colors: const [Color(0xFFFF8A8A), Color(0xFFE5243B), Color(0xFFA8102A)],
+            colors: const [
+              Color(0xFFFF8A8A),
+              Color(0xFFE5243B),
+              Color(0xFFA8102A),
+            ],
           ).createShader(Rect.fromCircle(center: at, radius: s * .6)),
       );
       final seed = Paint()..color = const Color(0xFFFFE27A);
@@ -619,7 +683,10 @@ void _decoration(Canvas canvas, Deco kind, Offset at, double s, double t) {
           ..strokeWidth = s * .06
           ..strokeCap = StrokeCap.round,
       );
-      final ball = Rect.fromCircle(center: at + Offset(0, s * .1), radius: s * .32);
+      final ball = Rect.fromCircle(
+        center: at + Offset(0, s * .1),
+        radius: s * .32,
+      );
       canvas.drawOval(
         ball,
         Paint()
@@ -628,9 +695,17 @@ void _decoration(Canvas canvas, Deco kind, Offset at, double s, double t) {
             colors: [Color(0xFFFF7A8C), Color(0xFFC2002F), Color(0xFF7A0019)],
           ).createShader(ball),
       );
-      canvas.drawCircle(at + Offset(-s * .1, -s * .02), s * .07, Paint()..color = Colors.white70);
+      canvas.drawCircle(
+        at + Offset(-s * .1, -s * .02),
+        s * .07,
+        Paint()..color = Colors.white70,
+      );
     case Deco.candle:
-      final stick = Rect.fromCenter(center: at + Offset(0, -s * .2), width: s * .22, height: s * .8);
+      final stick = Rect.fromCenter(
+        center: at + Offset(0, -s * .2),
+        width: s * .22,
+        height: s * .8,
+      );
       canvas.drawRRect(
         RRect.fromRectAndRadius(stick, Radius.circular(s * .05)),
         Paint()
@@ -643,7 +718,11 @@ void _decoration(Canvas canvas, Deco kind, Offset at, double s, double t) {
         ..strokeWidth = s * .05;
       for (var i = 0; i < 3; i++) {
         final y = stick.top + stick.height * (i + 1) / 4;
-        canvas.drawLine(Offset(stick.left, y + s * .05), Offset(stick.right, y - s * .05), stripe);
+        canvas.drawLine(
+          Offset(stick.left, y + s * .05),
+          Offset(stick.right, y - s * .05),
+          stripe,
+        );
       }
       final flicker = 1 + math.sin(t * 9 + at.dx) * .12;
       final flame = Rect.fromCenter(
@@ -651,7 +730,10 @@ void _decoration(Canvas canvas, Deco kind, Offset at, double s, double t) {
         width: s * .2 * flicker,
         height: s * .34 * flicker,
       );
-      canvas.drawOval(flame.inflate(s * .08), Paint()..color = const Color(0x55FFD54F));
+      canvas.drawOval(
+        flame.inflate(s * .08),
+        Paint()..color = const Color(0x55FFD54F),
+      );
       canvas.drawOval(
         flame,
         Paint()
@@ -701,13 +783,25 @@ class _LayerButtonPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.shortestSide;
     final c = size.center(Offset.zero);
-    canvas.drawCircle(c, s * .48, Paint()..color = Colors.white.withValues(alpha: .9));
-    final r = Rect.fromCenter(center: c + Offset(0, s * .06), width: s * .66, height: s * .34);
+    canvas.drawCircle(
+      c,
+      s * .48,
+      Paint()..color = Colors.white.withValues(alpha: .9),
+    );
+    final r = Rect.fromCenter(
+      center: c + Offset(0, s * .06),
+      width: s * .66,
+      height: s * .34,
+    );
     canvas.drawRRect(
       RRect.fromRectAndRadius(r, Radius.circular(s * .08)),
       Paint()
         ..shader = LinearGradient(
-          colors: [Color.lerp(color, Colors.white, .3)!, color, Color.lerp(color, Colors.black, .2)!],
+          colors: [
+            Color.lerp(color, Colors.white, .3)!,
+            color,
+            Color.lerp(color, Colors.black, .2)!,
+          ],
         ).createShader(r),
     );
     canvas.drawOval(
@@ -737,7 +831,10 @@ class _DecoButtonPainter extends CustomPainter {
     canvas.drawCircle(
       c,
       s * .48,
-      Paint()..color = selected ? const Color(0xFFFFF3B0) : Colors.white.withValues(alpha: .9),
+      Paint()
+        ..color = selected
+            ? const Color(0xFFFFF3B0)
+            : Colors.white.withValues(alpha: .9),
     );
     if (selected) {
       canvas.drawCircle(

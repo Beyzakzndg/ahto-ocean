@@ -51,7 +51,10 @@ const _mudSpots = [
 ];
 
 class _CarWashPageState extends State<CarWashPage>
-    with TickerProviderStateMixin, GameClock<CarWashPage>, LevelFlow<CarWashPage> {
+    with
+        TickerProviderStateMixin,
+        GameClock<CarWashPage>,
+        LevelFlow<CarWashPage> {
   late final AnimationController _clock = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 6),
@@ -100,8 +103,7 @@ class _CarWashPageState extends State<CarWashPage>
     return _fromX + (_stationX[_station] - _fromX) * k;
   }
 
-  bool _arrived(Duration now) =>
-      (now - _moveAt).inMilliseconds >= 1100;
+  bool _arrived(Duration now) => (now - _moveAt).inMilliseconds >= 1100;
 
   void _moveOn() {
     setState(() {
@@ -327,7 +329,12 @@ class _TunnelBackdrop extends CustomPainter {
         ).createShader(Offset.zero & size),
     );
     // Uzakta deniz kasabası evleri.
-    const houses = [Color(0xFFFFB3C7), Color(0xFFFFE08A), Color(0xFFB9E6A5), Color(0xFFB3D4FF)];
+    const houses = [
+      Color(0xFFFFB3C7),
+      Color(0xFFFFE08A),
+      Color(0xFFB9E6A5),
+      Color(0xFFB3D4FF),
+    ];
     for (var i = 0; i < 8; i++) {
       final x = w * (i * .14 - .02);
       final hh = h * (.16 + (i % 3) * .04);
@@ -340,7 +347,12 @@ class _TunnelBackdrop extends CustomPainter {
         ..close();
       canvas.drawPath(roof, Paint()..color = const Color(0xFFD9645A));
       canvas.drawRect(
-        Rect.fromLTWH(r.left + r.width * .3, r.top + hh * .3, r.width * .4, hh * .3),
+        Rect.fromLTWH(
+          r.left + r.width * .3,
+          r.top + hh * .3,
+          r.width * .4,
+          hh * .3,
+        ),
         Paint()..color = const Color(0xFF8FD3F7),
       );
     }
@@ -348,7 +360,11 @@ class _TunnelBackdrop extends CustomPainter {
     const arches = [Color(0xFF4FB6FF), Color(0xFFB59CF0), Color(0xFFFF9F43)];
     for (var i = 0; i < 3; i++) {
       final cx = w * (.24 + i * .26);
-      final r = Rect.fromCenter(center: Offset(cx, h * .5), width: w * .24, height: h * .7);
+      final r = Rect.fromCenter(
+        center: Offset(cx, h * .5),
+        width: w * .24,
+        height: h * .7,
+      );
       canvas.drawArc(
         r,
         math.pi,
@@ -361,7 +377,11 @@ class _TunnelBackdrop extends CustomPainter {
       );
       for (final side in [-1.0, 1.0]) {
         canvas.drawRect(
-          Rect.fromCenter(center: Offset(cx + side * w * .12, h * .62), width: h * .05, height: h * .25),
+          Rect.fromCenter(
+            center: Offset(cx + side * w * .12, h * .62),
+            width: h * .05,
+            height: h * .25,
+          ),
           Paint()..color = arches[i],
         );
       }
@@ -419,12 +439,20 @@ class _WashPainter extends CustomPainter {
     final roadY = h * .73;
     final len = w * vehicle.length;
     final bodyH = vehicle.kind == VehicleKind.car ? len * .42 : len * .5;
-    final box = Rect.fromLTWH(w * carX - len / 2, roadY - bodyH - len * .06, len, bodyH);
+    final box = Rect.fromLTWH(
+      w * carX - len / 2,
+      roadY - bodyH - len * .06,
+      len,
+      bodyH,
+    );
 
     // İstasyon 0: duş borusu ve su.
     final pipeY = h * .2;
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(w * .14, pipeY, w * .2, h * .03), const Radius.circular(8)),
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * .14, pipeY, w * .2, h * .03),
+        const Radius.circular(8),
+      ),
       Paint()..color = const Color(0xFF9AA9B5),
     );
     if (rain >= 0 && rain < 1) {
@@ -511,7 +539,11 @@ class _WashPainter extends CustomPainter {
     }
     canvas.restore();
     canvas.drawRect(
-      Rect.fromCenter(center: Offset(c.dx, r.top - 6), width: radius * .6, height: 16),
+      Rect.fromCenter(
+        center: Offset(c.dx, r.top - 6),
+        width: radius * .6,
+        height: 16,
+      ),
       Paint()..color = const Color(0xFF9AA9B5),
     );
   }
@@ -529,30 +561,65 @@ class _WashPainter extends CustomPainter {
         body
           ..moveTo(b.left, b.bottom)
           ..lineTo(b.left, b.top + b.height * .45)
-          ..quadraticBezierTo(b.left + b.width * .1, b.top + b.height * .4, b.left + b.width * .22, b.top + b.height * .38)
-          ..quadraticBezierTo(b.left + b.width * .3, b.top, b.left + b.width * .55, b.top)
-          ..quadraticBezierTo(b.left + b.width * .75, b.top, b.left + b.width * .8, b.top + b.height * .38)
-          ..quadraticBezierTo(b.right, b.top + b.height * .42, b.right, b.top + b.height * .6)
+          ..quadraticBezierTo(
+            b.left + b.width * .1,
+            b.top + b.height * .4,
+            b.left + b.width * .22,
+            b.top + b.height * .38,
+          )
+          ..quadraticBezierTo(
+            b.left + b.width * .3,
+            b.top,
+            b.left + b.width * .55,
+            b.top,
+          )
+          ..quadraticBezierTo(
+            b.left + b.width * .75,
+            b.top,
+            b.left + b.width * .8,
+            b.top + b.height * .38,
+          )
+          ..quadraticBezierTo(
+            b.right,
+            b.top + b.height * .42,
+            b.right,
+            b.top + b.height * .6,
+          )
           ..lineTo(b.right, b.bottom)
           ..close();
       case VehicleKind.bus:
-        body.addRRect(RRect.fromRectAndRadius(b, Radius.circular(b.height * .18)));
+        body.addRRect(
+          RRect.fromRectAndRadius(b, Radius.circular(b.height * .18)),
+        );
       case VehicleKind.truck:
         body
           ..addRRect(
             RRect.fromRectAndRadius(
-              Rect.fromLTWH(b.left + b.width * .68, b.top + b.height * .1, b.width * .32, b.height * .9),
+              Rect.fromLTWH(
+                b.left + b.width * .68,
+                b.top + b.height * .1,
+                b.width * .32,
+                b.height * .9,
+              ),
               Radius.circular(b.height * .15),
             ),
           )
           ..addRRect(
             RRect.fromRectAndRadius(
-              Rect.fromLTWH(b.left, b.top + b.height * .35, b.width * .7, b.height * .65),
+              Rect.fromLTWH(
+                b.left,
+                b.top + b.height * .35,
+                b.width * .7,
+                b.height * .65,
+              ),
               Radius.circular(b.height * .08),
             ),
           );
     }
-    canvas.drawPath(body.shift(const Offset(0, 6)), Paint()..color = const Color(0x33000000));
+    canvas.drawPath(
+      body.shift(const Offset(0, 6)),
+      Paint()..color = const Color(0x33000000),
+    );
     canvas.drawPath(
       body,
       Paint()
@@ -576,30 +643,67 @@ class _WashPainter extends CustomPainter {
       case VehicleKind.car:
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromLTWH(b.left + b.width * .3, b.top + b.height * .1, b.width * .44, b.height * .28),
+            Rect.fromLTWH(
+              b.left + b.width * .3,
+              b.top + b.height * .1,
+              b.width * .44,
+              b.height * .28,
+            ),
             Radius.circular(b.height * .08),
           ),
           glass,
         );
       case VehicleKind.bus:
         for (var i = 0; i < 4; i++) {
-          final win = Rect.fromLTWH(b.left + b.width * (.06 + i * .2), b.top + b.height * .12, b.width * .15, b.height * .3);
-          canvas.drawRRect(RRect.fromRectAndRadius(win, const Radius.circular(6)), glass);
+          final win = Rect.fromLTWH(
+            b.left + b.width * (.06 + i * .2),
+            b.top + b.height * .12,
+            b.width * .15,
+            b.height * .3,
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(win, const Radius.circular(6)),
+            glass,
+          );
           // Penceredeki küçük balık yolcu.
           canvas.drawOval(
-            Rect.fromCenter(center: win.center + Offset(0, win.height * .15), width: win.width * .5, height: win.height * .35),
-            Paint()..color = [const Color(0xFFFF8A65), const Color(0xFFB39DDB), const Color(0xFF81C784), const Color(0xFFFFD54F)][i],
+            Rect.fromCenter(
+              center: win.center + Offset(0, win.height * .15),
+              width: win.width * .5,
+              height: win.height * .35,
+            ),
+            Paint()
+              ..color = [
+                const Color(0xFFFF8A65),
+                const Color(0xFFB39DDB),
+                const Color(0xFF81C784),
+                const Color(0xFFFFD54F),
+              ][i],
           );
-          canvas.drawCircle(win.center + Offset(-win.width * .1, win.height * .1), 2.5, Paint()..color = Colors.black87);
+          canvas.drawCircle(
+            win.center + Offset(-win.width * .1, win.height * .1),
+            2.5,
+            Paint()..color = Colors.black87,
+          );
         }
         canvas.drawRect(
-          Rect.fromLTWH(b.left, b.top + b.height * .55, b.width, b.height * .08),
+          Rect.fromLTWH(
+            b.left,
+            b.top + b.height * .55,
+            b.width,
+            b.height * .08,
+          ),
           Paint()..color = const Color(0xFF333333),
         );
       case VehicleKind.truck:
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromLTWH(b.left + b.width * .74, b.top + b.height * .2, b.width * .2, b.height * .3),
+            Rect.fromLTWH(
+              b.left + b.width * .74,
+              b.top + b.height * .2,
+              b.width * .2,
+              b.height * .3,
+            ),
             const Radius.circular(6),
           ),
           glass,
@@ -609,8 +713,16 @@ class _WashPainter extends CustomPainter {
           ..color = const Color(0xFFDDDDDD)
           ..strokeWidth = 4;
         final y0 = b.top + b.height * .25;
-        canvas.drawLine(Offset(b.left + b.width * .05, y0), Offset(b.left + b.width * .62, y0), ladder);
-        canvas.drawLine(Offset(b.left + b.width * .05, y0 + 12), Offset(b.left + b.width * .62, y0 + 12), ladder);
+        canvas.drawLine(
+          Offset(b.left + b.width * .05, y0),
+          Offset(b.left + b.width * .62, y0),
+          ladder,
+        );
+        canvas.drawLine(
+          Offset(b.left + b.width * .05, y0 + 12),
+          Offset(b.left + b.width * .62, y0 + 12),
+          ladder,
+        );
         for (var i = 0; i < 8; i++) {
           final x = b.left + b.width * (.07 + i * .075);
           canvas.drawLine(Offset(x, y0), Offset(x, y0 + 12), ladder);
@@ -618,19 +730,35 @@ class _WashPainter extends CustomPainter {
         // Siren.
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromLTWH(b.left + b.width * .8, b.top, b.width * .1, b.height * .12),
+            Rect.fromLTWH(
+              b.left + b.width * .8,
+              b.top,
+              b.width * .1,
+              b.height * .12,
+            ),
             const Radius.circular(4),
           ),
-          Paint()..color = math.sin(t * 4) > 0 ? const Color(0xFF42A5F5) : const Color(0xFFEF5350),
+          Paint()
+            ..color = math.sin(t * 4) > 0
+                ? const Color(0xFF42A5F5)
+                : const Color(0xFFEF5350),
         );
     }
 
     // Sevimli yüz: farlar göz, ızgara gülümseme.
     final eye = Offset(b.right - b.width * .06, b.top + b.height * .62);
     canvas.drawCircle(eye, b.height * .09, Paint()..color = Colors.white);
-    canvas.drawCircle(eye + const Offset(2, 0), b.height * .045, Paint()..color = const Color(0xFF263238));
+    canvas.drawCircle(
+      eye + const Offset(2, 0),
+      b.height * .045,
+      Paint()..color = const Color(0xFF263238),
+    );
     canvas.drawArc(
-      Rect.fromCenter(center: Offset(b.right - b.width * .08, b.top + b.height * .78), width: b.height * .25, height: b.height * .14),
+      Rect.fromCenter(
+        center: Offset(b.right - b.width * .08, b.top + b.height * .78),
+        width: b.height * .25,
+        height: b.height * .14,
+      ),
       .2,
       math.pi - .4,
       false,
@@ -646,13 +774,15 @@ class _WashPainter extends CustomPainter {
       for (final (fx, fy, fs) in _mudSpots) {
         final p = Offset(b.left + b.width * fx, b.top + b.height * fy);
         final r = b.width * fs * .5;
-        final mudPaint = Paint()..color = const Color(0xFF7B5536).withValues(alpha: .85 * mud);
+        final mudPaint = Paint()
+          ..color = const Color(0xFF7B5536).withValues(alpha: .85 * mud);
         canvas.drawCircle(p, r, mudPaint);
         canvas.drawCircle(p + Offset(r * .7, r * .3), r * .5, mudPaint);
         canvas.drawCircle(p + Offset(-r * .6, r * .4), r * .4, mudPaint);
         if (wet) {
           // Köpük.
-          final foam = Paint()..color = Colors.white.withValues(alpha: .8 * (1 - mud) + .1);
+          final foam = Paint()
+            ..color = Colors.white.withValues(alpha: .8 * (1 - mud) + .1);
           canvas.drawCircle(p + Offset(0, -r * .4), r * .45, foam);
         }
       }
@@ -668,7 +798,10 @@ class _WashPainter extends CustomPainter {
         );
         canvas.drawOval(
           Rect.fromCenter(center: p, width: 6, height: 9),
-          drop..color = const Color(0xFF4FB6FF).withValues(alpha: .8 * (1 - dryness)),
+          drop
+            ..color = const Color(
+              0xFF4FB6FF,
+            ).withValues(alpha: .8 * (1 - dryness)),
         );
       }
     }
@@ -677,7 +810,11 @@ class _WashPainter extends CustomPainter {
     for (final fx in [.2, .8]) {
       final c = Offset(b.left + b.width * fx, b.bottom + bounce);
       canvas.drawCircle(c, wheelR, Paint()..color = const Color(0xFF263238));
-      canvas.drawCircle(c, wheelR * .5, Paint()..color = const Color(0xFFB0BEC5));
+      canvas.drawCircle(
+        c,
+        wheelR * .5,
+        Paint()..color = const Color(0xFFB0BEC5),
+      );
       final spoke = Paint()
         ..color = const Color(0xFF607D8B)
         ..strokeWidth = 3;
@@ -716,11 +853,21 @@ class _TapPainter extends CustomPainter {
     // Musluk.
     final tap = Paint()..color = Colors.white;
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromCenter(center: c + Offset(0, -s * .08), width: s * .5, height: s * .14), Radius.circular(s * .05)),
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: c + Offset(0, -s * .08),
+          width: s * .5,
+          height: s * .14,
+        ),
+        Radius.circular(s * .05),
+      ),
       tap,
     );
     canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(c.dx + s * .1, c.dy - s * .08, s * .12, s * .22), Radius.circular(s * .04)),
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(c.dx + s * .1, c.dy - s * .08, s * .12, s * .22),
+        Radius.circular(s * .04),
+      ),
       tap,
     );
     canvas.drawCircle(c + Offset(-s * .12, -s * .2), s * .07, tap);
@@ -767,7 +914,11 @@ class _CrankPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (var i = 0; i < 4; i++) {
       final a = i * math.pi / 2;
-      canvas.drawLine(Offset.zero, Offset(math.cos(a), math.sin(a)) * s * .36, spoke);
+      canvas.drawLine(
+        Offset.zero,
+        Offset(math.cos(a), math.sin(a)) * s * .36,
+        spoke,
+      );
     }
     canvas.drawCircle(Offset(s * .3, 0), s * .1, Paint()..color = Colors.white);
     canvas.restore();
@@ -813,7 +964,10 @@ class _FanPainter extends CustomPainter {
     final blade = Paint()..color = Colors.white.withValues(alpha: .9);
     for (var i = 0; i < 3; i++) {
       canvas.rotate(math.pi * 2 / 3);
-      canvas.drawOval(Rect.fromLTWH(-s * .08, -s * .4, s * .16, s * .34), blade);
+      canvas.drawOval(
+        Rect.fromLTWH(-s * .08, -s * .4, s * .16, s * .34),
+        blade,
+      );
     }
     canvas.restore();
     canvas.drawCircle(c, s * .07, Paint()..color = const Color(0xFF4A148C));

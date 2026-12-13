@@ -23,7 +23,11 @@ class LevelDots extends StatelessWidget {
         color: Colors.white.withValues(alpha: .88),
         borderRadius: BorderRadius.circular(24),
         boxShadow: const [
-          BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 3)),
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 8,
+            offset: Offset(0, 3),
+          ),
         ],
       ),
       child: Row(
@@ -223,8 +227,16 @@ class _ClearedPainter extends CustomPainter {
           ..shader = RadialGradient(
             center: const Alignment(-.3, -.4),
             colors: lit
-                ? const [Color(0xFFFFFBD0), Color(0xFFFFC93C), Color(0xFFE08A00)]
-                : const [Color(0xFFFFFFFF), Color(0xFFCFDCE4), Color(0xFF9FB3C2)],
+                ? const [
+                    Color(0xFFFFFBD0),
+                    Color(0xFFFFC93C),
+                    Color(0xFFE08A00),
+                  ]
+                : const [
+                    Color(0xFFFFFFFF),
+                    Color(0xFFCFDCE4),
+                    Color(0xFF9FB3C2),
+                  ],
           ).createShader(Rect.fromCircle(center: Offset.zero, radius: r)),
       );
       canvas.drawPath(
@@ -283,7 +295,10 @@ mixin LevelFlow<T extends StatefulWidget> on State<T> {
     left: 0,
     right: 0,
     child: Center(
-      child: LevelDots(count: levelCount, current: allDone ? levelCount : level),
+      child: LevelDots(
+        count: levelCount,
+        current: allDone ? levelCount : level,
+      ),
     ),
   );
 }

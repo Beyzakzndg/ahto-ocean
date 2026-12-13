@@ -33,9 +33,22 @@ class TrainStop {
 }
 
 const subTrainLevels = [
-  [TrainStop.station(1), TrainStop.gap(TrackPiece.straight), TrainStop.station(1)],
-  [TrainStop.gap(TrackPiece.bridge), TrainStop.station(2), TrainStop.gap(TrackPiece.straight)],
-  [TrainStop.gap(TrackPiece.tunnel), TrainStop.station(2), TrainStop.gap(TrackPiece.bridge), TrainStop.station(1)],
+  [
+    TrainStop.station(1),
+    TrainStop.gap(TrackPiece.straight),
+    TrainStop.station(1),
+  ],
+  [
+    TrainStop.gap(TrackPiece.bridge),
+    TrainStop.station(2),
+    TrainStop.gap(TrackPiece.straight),
+  ],
+  [
+    TrainStop.gap(TrackPiece.tunnel),
+    TrainStop.station(2),
+    TrainStop.gap(TrackPiece.bridge),
+    TrainStop.station(1),
+  ],
 ];
 
 const _riderNames = ['turtle', 'crab', 'dolphin', 'ahto'];
@@ -43,7 +56,10 @@ const _riderNames = ['turtle', 'crab', 'dolphin', 'ahto'];
 enum _Phase { entering, waiting, leaving }
 
 class _SubTrainPageState extends State<SubTrainPage>
-    with TickerProviderStateMixin, GameClock<SubTrainPage>, LevelFlow<SubTrainPage> {
+    with
+        TickerProviderStateMixin,
+        GameClock<SubTrainPage>,
+        LevelFlow<SubTrainPage> {
   late final AnimationController _clock = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 6),
@@ -155,12 +171,16 @@ class _SubTrainPageState extends State<SubTrainPage>
     final stopX = _current.piece != null ? w * .42 : w * .72;
     switch (_phase) {
       case _Phase.entering:
-        final k = Curves.easeOut.transform((ms / _enterMs).clamp(0, 1).toDouble());
+        final k = Curves.easeOut.transform(
+          (ms / _enterMs).clamp(0, 1).toDouble(),
+        );
         return -w * .05 + (stopX + w * .05) * k;
       case _Phase.waiting:
         return stopX;
       case _Phase.leaving:
-        final k = Curves.easeIn.transform((ms / _leaveMs).clamp(0, 1).toDouble());
+        final k = Curves.easeIn.transform(
+          (ms / _leaveMs).clamp(0, 1).toDouble(),
+        );
         return stopX + (w * 1.75 - stopX) * k;
     }
   }
@@ -209,7 +229,12 @@ class _SubTrainPageState extends State<SubTrainPage>
                         railY: railY,
                         gap: stop.piece == null
                             ? null
-                            : Rect.fromLTWH(gapX - gapW / 2, railY - gapW * .5, gapW, gapW * .7),
+                            : Rect.fromLTWH(
+                                gapX - gapW / 2,
+                                railY - gapW * .5,
+                                gapW,
+                                gapW * .7,
+                              ),
                         gapPiece: stop.piece,
                         fixed: _fixed,
                         glow: _hoverGap,
@@ -233,8 +258,12 @@ class _SubTrainPageState extends State<SubTrainPage>
                   // Vagonlardaki yolcular (sprite).
                   for (var i = 0; i < _aboard.length && i < 4; i++)
                     Positioned(
-                      left: front - math.min(w * .13, h * .2) * (1.55 + i * 1.05) - riderS * .35,
-                      top: railY - math.min(w * .13, h * .2) * .95 - riderS * .3,
+                      left:
+                          front -
+                          math.min(w * .13, h * .2) * (1.55 + i * 1.05) -
+                          riderS * .35,
+                      top:
+                          railY - math.min(w * .13, h * .2) * .95 - riderS * .3,
                       width: riderS * .7,
                       height: riderS * .7,
                       child: _rider(_aboard[i]),
@@ -245,13 +274,19 @@ class _SubTrainPageState extends State<SubTrainPage>
                       if (!_boarded.contains(i))
                         Positioned(
                           left: w * (.3 + i * .12) - riderS / 2,
-                          top: railY - riderS * 2.05 - math.sin(t * 2 + i).abs() * 8,
+                          top:
+                              railY -
+                              riderS * 2.05 -
+                              math.sin(t * 2 + i).abs() * 8,
                           width: riderS,
                           height: riderS,
                           child: GestureDetector(
                             key: Key('passenger_$i'),
                             onTap: () => _board(i),
-                            child: _rider(_riderNames[(level + _stop + i) % _riderNames.length]),
+                            child: _rider(
+                              _riderNames[(level + _stop + i) %
+                                  _riderNames.length],
+                            ),
                           ),
                         ),
                   // Boşluk hedefi ve parça tepsisi.
@@ -289,24 +324,38 @@ class _SubTrainPageState extends State<SubTrainPage>
                           feedback: SizedBox(
                             width: pieceS * 1.1,
                             height: pieceS * .88,
-                            child: CustomPaint(painter: _PiecePainter(piece: p, tray: false)),
+                            child: CustomPaint(
+                              painter: _PiecePainter(piece: p, tray: false),
+                            ),
                           ),
                           childWhenDragging: Opacity(
                             opacity: .3,
-                            child: CustomPaint(painter: _PiecePainter(piece: p, tray: true)),
+                            child: CustomPaint(
+                              painter: _PiecePainter(piece: p, tray: true),
+                            ),
                           ),
-                          child: CustomPaint(painter: _PiecePainter(piece: p, tray: true)),
+                          child: CustomPaint(
+                            painter: _PiecePainter(piece: p, tray: true),
+                          ),
                         ),
                       ),
                   ],
-                  if (level == 0 && waiting && stop.piece == null && _boarded.isEmpty)
+                  if (level == 0 &&
+                      waiting &&
+                      stop.piece == null &&
+                      _boarded.isEmpty)
                     Positioned.fill(
-                      child: GuideHand.tap(at: Offset(w * .3, railY - riderS * 1.55)),
+                      child: GuideHand.tap(
+                        at: Offset(w * .3, railY - riderS * 1.55),
+                      ),
                     ),
                   if (level == 0 && waiting && stop.piece != null && !_fixed)
                     Positioned.fill(
                       child: GuideHand.drag(
-                        from: Offset(w * (.25 + stop.piece!.index * .22), h * .82),
+                        from: Offset(
+                          w * (.25 + stop.piece!.index * .22),
+                          h * .82,
+                        ),
                         to: Offset(gapX, railY - gapW * .2),
                       ),
                     ),
@@ -321,8 +370,9 @@ class _SubTrainPageState extends State<SubTrainPage>
     );
   }
 
-  Widget _rider(String name) =>
-      name == 'crab' ? const CrabSprite() : CharacterSprite(name, flip: name != 'ahto');
+  Widget _rider(String name) => name == 'crab'
+      ? const CrabSprite()
+      : CharacterSprite(name, flip: name != 'ahto');
 }
 
 class _SeaFloorBackdrop extends CustomPainter {
@@ -362,11 +412,20 @@ class _SeaFloorBackdrop extends CustomPainter {
     for (var i = 0; i < 7; i++) {
       final cx = w * (i * .17);
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(cx, h * .6), width: w * .22, height: h * .25),
+        Rect.fromCenter(
+          center: Offset(cx, h * .6),
+          width: w * .22,
+          height: h * .25,
+        ),
         rock,
       );
     }
-    const corals = [Color(0xFFFF7B8A), Color(0xFFFFB347), Color(0xFFB58BE8), Color(0xFF6FE3C1)];
+    const corals = [
+      Color(0xFFFF7B8A),
+      Color(0xFFFFB347),
+      Color(0xFFB58BE8),
+      Color(0xFF6FE3C1),
+    ];
     for (var i = 0; i < 9; i++) {
       final base = Offset(w * (.05 + i * .115), h * .6);
       final sway = math.sin(t * 2 + i) * 6;
@@ -375,8 +434,16 @@ class _SeaFloorBackdrop extends CustomPainter {
         ..strokeWidth = 9
         ..strokeCap = StrokeCap.round;
       canvas.drawLine(base, base + Offset(sway, -h * .1), p);
-      canvas.drawLine(base + Offset(sway * .5, -h * .05), base + Offset(-18 + sway, -h * .13), p);
-      canvas.drawLine(base + Offset(sway * .5, -h * .06), base + Offset(18 + sway, -h * .14), p);
+      canvas.drawLine(
+        base + Offset(sway * .5, -h * .05),
+        base + Offset(-18 + sway, -h * .13),
+        p,
+      );
+      canvas.drawLine(
+        base + Offset(sway * .5, -h * .06),
+        base + Offset(18 + sway, -h * .14),
+        p,
+      );
     }
     // Kum.
     canvas.drawRect(
@@ -428,7 +495,12 @@ class _TrackPainter extends CustomPainter {
     final w = size.width;
     // İstasyon peronu.
     if (station) {
-      final platform = Rect.fromLTWH(w * .2, railY - railY * .12, w * .45, railY * .1);
+      final platform = Rect.fromLTWH(
+        w * .2,
+        railY - railY * .12,
+        w * .45,
+        railY * .1,
+      );
       canvas.drawRRect(
         RRect.fromRectAndRadius(platform, const Radius.circular(10)),
         Paint()
@@ -455,7 +527,10 @@ class _TrackPainter extends CustomPainter {
       }
       final pole = Paint()..color = const Color(0xFFB0BEC5);
       canvas.drawRect(Rect.fromLTWH(w * .2, railY * .62, 8, railY * .27), pole);
-      canvas.drawRect(Rect.fromLTWH(w * .64, railY * .62, 8, railY * .27), pole);
+      canvas.drawRect(
+        Rect.fromLTWH(w * .64, railY * .62, 8, railY * .27),
+        pole,
+      );
     }
 
     // Raylar ve traversler.
@@ -468,7 +543,10 @@ class _TrackPainter extends CustomPainter {
     for (var x = 0.0; x < w; x += 34) {
       if (inGap(x) || inGap(x + 22)) continue;
       canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(x, railY - 4, 22, 14), const Radius.circular(3)),
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, railY - 4, 22, 14),
+          const Radius.circular(3),
+        ),
         sleeper,
       );
     }
@@ -483,20 +561,34 @@ class _TrackPainter extends CustomPainter {
         Paint()..color = const Color(0xFF0E4B7D),
       );
       // Gereken parçanın kesikli silüeti.
-      final outline = _piecePath(gapPiece!, Rect.fromLTWH(g.left, railY - g.width * .45, g.width, g.width * .6));
+      final outline = _piecePath(
+        gapPiece!,
+        Rect.fromLTWH(g.left, railY - g.width * .45, g.width, g.width * .6),
+      );
       final pulse = .5 + math.sin(t * 3).abs() * .5;
       canvas.drawPath(
         outline,
         Paint()
-          ..color = (glow ? const Color(0xFFFFF176) : Colors.white).withValues(alpha: .25 * pulse),
+          ..color = (glow ? const Color(0xFFFFF176) : Colors.white).withValues(
+            alpha: .25 * pulse,
+          ),
       );
-      _dashed(canvas, outline, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4
-        ..color = Colors.white.withValues(alpha: .6 + .4 * pulse));
+      _dashed(
+        canvas,
+        outline,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..color = Colors.white.withValues(alpha: .6 + .4 * pulse),
+      );
     }
     if (g != null && fixed) {
-      final r = Rect.fromLTWH(g.left, railY - g.width * .45, g.width, g.width * .6);
+      final r = Rect.fromLTWH(
+        g.left,
+        railY - g.width * .45,
+        g.width,
+        g.width * .6,
+      );
       _drawPiece(canvas, gapPiece!, r);
       canvas.drawLine(Offset(g.left, railY), Offset(g.right, railY), rail);
     }
@@ -520,13 +612,17 @@ void _dashed(Canvas canvas, Path path, Paint paint) {
 Path _piecePath(TrackPiece p, Rect r) {
   switch (p) {
     case TrackPiece.straight:
-      return Path()
-        ..addRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(r.left, r.bottom - r.height * .3, r.width, r.height * .3),
-            const Radius.circular(6),
+      return Path()..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            r.left,
+            r.bottom - r.height * .3,
+            r.width,
+            r.height * .3,
           ),
-        );
+          const Radius.circular(6),
+        ),
+      );
     case TrackPiece.bridge:
       return Path()
         ..moveTo(r.left, r.top + r.height * .3)
@@ -570,14 +666,21 @@ const _pieceColors = {
 void _drawPiece(Canvas canvas, TrackPiece p, Rect r) {
   final color = _pieceColors[p]!;
   final path = _piecePath(p, r);
-  canvas.drawPath(path.shift(const Offset(0, 4)), Paint()..color = const Color(0x33000000));
+  canvas.drawPath(
+    path.shift(const Offset(0, 4)),
+    Paint()..color = const Color(0x33000000),
+  );
   canvas.drawPath(
     path,
     Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color.lerp(color, Colors.white, .35)!, color, Color.lerp(color, Colors.black, .2)!],
+        colors: [
+          Color.lerp(color, Colors.white, .35)!,
+          color,
+          Color.lerp(color, Colors.black, .2)!,
+        ],
       ).createShader(r),
   );
   canvas.drawPath(
@@ -599,16 +702,25 @@ class _PiecePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (tray) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(size.height * .2)),
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          Radius.circular(size.height * .2),
+        ),
         Paint()..color = Colors.white.withValues(alpha: .85),
       );
     }
-    final r = Rect.fromLTWH(size.width * .1, size.height * .15, size.width * .8, size.height * .7);
+    final r = Rect.fromLTWH(
+      size.width * .1,
+      size.height * .15,
+      size.width * .8,
+      size.height * .7,
+    );
     _drawPiece(canvas, piece, r);
   }
 
   @override
-  bool shouldRepaint(covariant _PiecePainter old) => old.piece != piece || old.tray != tray;
+  bool shouldRepaint(covariant _PiecePainter old) =>
+      old.piece != piece || old.tray != tray;
 }
 
 class _TrainPainter extends CustomPainter {
@@ -659,8 +771,16 @@ class _TrainPainter extends CustomPainter {
   void _wheels(Canvas canvas, double cx, double halfW) {
     for (final dx in [-halfW * .55, halfW * .55]) {
       final c = Offset(cx + dx, railY - unit * .08);
-      canvas.drawCircle(c, unit * .13, Paint()..color = const Color(0xFF37474F));
-      canvas.drawCircle(c, unit * .06, Paint()..color = const Color(0xFFFFCA28));
+      canvas.drawCircle(
+        c,
+        unit * .13,
+        Paint()..color = const Color(0xFF37474F),
+      );
+      canvas.drawCircle(
+        c,
+        unit * .06,
+        Paint()..color = const Color(0xFFFFCA28),
+      );
       final a = moving ? t * 8 : 0.0;
       canvas.drawLine(
         c + Offset(math.cos(a), math.sin(a)) * unit * .1,
@@ -674,7 +794,11 @@ class _TrainPainter extends CustomPainter {
 
   void _wagon(Canvas canvas, Offset c, bool full) {
     _wheels(canvas, c.dx, unit * .45);
-    final base = Rect.fromCenter(center: c + Offset(0, unit * .28), width: unit * .9, height: unit * .22);
+    final base = Rect.fromCenter(
+      center: c + Offset(0, unit * .28),
+      width: unit * .9,
+      height: unit * .22,
+    );
     canvas.drawRRect(
       RRect.fromRectAndRadius(base, Radius.circular(unit * .06)),
       Paint()..color = const Color(0xFF26A69A),
@@ -703,18 +827,30 @@ class _TrainPainter extends CustomPainter {
         ..color = Colors.white.withValues(alpha: .85),
     );
     canvas.drawOval(
-      Rect.fromCenter(center: c + Offset(-unit * .16, -unit * .2), width: unit * .14, height: unit * .08),
+      Rect.fromCenter(
+        center: c + Offset(-unit * .16, -unit * .2),
+        width: unit * .14,
+        height: unit * .08,
+      ),
       Paint()..color = Colors.white.withValues(alpha: .8),
     );
     if (!full) {
-      canvas.drawCircle(c, unit * .06, Paint()..color = Colors.white.withValues(alpha: .4));
+      canvas.drawCircle(
+        c,
+        unit * .06,
+        Paint()..color = Colors.white.withValues(alpha: .4),
+      );
     }
   }
 
   void _engine(Canvas canvas, Offset c, double bob) {
     _wheels(canvas, c.dx, unit * .55);
     // Denizaltı gövdesi.
-    final body = Rect.fromCenter(center: c, width: unit * 1.15, height: unit * .72);
+    final body = Rect.fromCenter(
+      center: c,
+      width: unit * 1.15,
+      height: unit * .72,
+    );
     canvas.drawRRect(
       RRect.fromRectAndRadius(body, Radius.circular(unit * .36)),
       Paint()
@@ -725,7 +861,12 @@ class _TrainPainter extends CustomPainter {
         ).createShader(body),
     );
     // Kule ve periskop.
-    final tower = Rect.fromLTWH(c.dx - unit * .2, body.top - unit * .22, unit * .34, unit * .26);
+    final tower = Rect.fromLTWH(
+      c.dx - unit * .2,
+      body.top - unit * .22,
+      unit * .34,
+      unit * .26,
+    );
     canvas.drawRRect(
       RRect.fromRectAndRadius(tower, Radius.circular(unit * .08)),
       Paint()..color = const Color(0xFFFFB300),
@@ -734,13 +875,24 @@ class _TrainPainter extends CustomPainter {
       ..color = const Color(0xFF8D6E63)
       ..strokeWidth = unit * .05
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(c.dx, tower.top), Offset(c.dx, tower.top - unit * .2), scope);
-    canvas.drawLine(Offset(c.dx, tower.top - unit * .2), Offset(c.dx + unit * .1, tower.top - unit * .2), scope);
+    canvas.drawLine(
+      Offset(c.dx, tower.top),
+      Offset(c.dx, tower.top - unit * .2),
+      scope,
+    );
+    canvas.drawLine(
+      Offset(c.dx, tower.top - unit * .2),
+      Offset(c.dx + unit * .1, tower.top - unit * .2),
+      scope,
+    );
     // Bacadan çıkan baloncuklar.
     for (var i = 0; i < 4; i++) {
       final k = ((t * (moving ? .9 : .4) + i * .25) % 1);
       canvas.drawCircle(
-        Offset(c.dx - k * unit * (moving ? .9 : .2), tower.top - unit * .25 - k * unit * .9),
+        Offset(
+          c.dx - k * unit * (moving ? .9 : .2),
+          tower.top - unit * .25 - k * unit * .9,
+        ),
         unit * (.04 + k * .06),
         Paint()
           ..style = PaintingStyle.stroke
@@ -750,13 +902,29 @@ class _TrainPainter extends CustomPainter {
     }
     // Lombozlar ve yüz.
     final port = c + Offset(-unit * .22, -unit * .02);
-    canvas.drawCircle(port, unit * .13, Paint()..color = const Color(0xFF8D6E63));
-    canvas.drawCircle(port, unit * .1, Paint()..color = const Color(0xFF9EE6FF));
+    canvas.drawCircle(
+      port,
+      unit * .13,
+      Paint()..color = const Color(0xFF8D6E63),
+    );
+    canvas.drawCircle(
+      port,
+      unit * .1,
+      Paint()..color = const Color(0xFF9EE6FF),
+    );
     final eye = c + Offset(unit * .3, -unit * .06);
     canvas.drawCircle(eye, unit * .09, Paint()..color = Colors.white);
-    canvas.drawCircle(eye + Offset(unit * .02, 0), unit * .045, Paint()..color = const Color(0xFF263238));
+    canvas.drawCircle(
+      eye + Offset(unit * .02, 0),
+      unit * .045,
+      Paint()..color = const Color(0xFF263238),
+    );
     canvas.drawArc(
-      Rect.fromCenter(center: c + Offset(unit * .32, unit * .12), width: unit * .2, height: unit * .12),
+      Rect.fromCenter(
+        center: c + Offset(unit * .32, unit * .12),
+        width: unit * .2,
+        height: unit * .12,
+      ),
       .2,
       math.pi - .4,
       false,
@@ -773,7 +941,10 @@ class _TrainPainter extends CustomPainter {
     final blade = Paint()..color = const Color(0xFF90A4AE);
     for (var i = 0; i < 3; i++) {
       canvas.rotate(math.pi * 2 / 3);
-      canvas.drawOval(Rect.fromLTWH(-unit * .04, -unit * .18, unit * .08, unit * .18), blade);
+      canvas.drawOval(
+        Rect.fromLTWH(-unit * .04, -unit * .18, unit * .08, unit * .18),
+        blade,
+      );
     }
     canvas.restore();
   }

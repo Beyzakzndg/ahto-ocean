@@ -241,12 +241,7 @@ abstract final class GameCatalog {
       ),
       ('town_juice', 'Meyve Suyu Yapma', null, null),
       ('town_market', 'Market Alışverişi', null, null),
-      (
-        'town_car_wash',
-        'Araba Yıkama',
-        MiniGameKind.carWash,
-        SeaItem.soap,
-      ),
+      ('town_car_wash', 'Araba Yıkama', MiniGameKind.carWash, SeaItem.soap),
       ('town_garden_water', 'Bahçe Sulama', null, null),
       ('town_toy_repair', 'Oyuncak Tamiri', null, null),
       ('town_aquarium', 'Akvaryum Tasarlama', null, null),

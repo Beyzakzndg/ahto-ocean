@@ -66,14 +66,13 @@ const _chicks = [
   ),
 ];
 
-const _scarfColors = [
-  Color(0xFFFF5C7A),
-  Color(0xFF4FB6FF),
-  Color(0xFF7ED957),
-];
+const _scarfColors = [Color(0xFFFF5C7A), Color(0xFF4FB6FF), Color(0xFF7ED957)];
 
 class _PenguinCarePageState extends State<PenguinCarePage>
-    with TickerProviderStateMixin, GameClock<PenguinCarePage>, LevelFlow<PenguinCarePage> {
+    with
+        TickerProviderStateMixin,
+        GameClock<PenguinCarePage>,
+        LevelFlow<PenguinCarePage> {
   late final AnimationController _clock = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 8),
@@ -187,7 +186,9 @@ class _PenguinCarePageState extends State<PenguinCarePage>
                           chick: _chicks[level],
                           wet: _wet,
                           t: t,
-                          chomp: munch < 450 ? math.sin(munch / 450 * math.pi) : 0,
+                          chomp: munch < 450
+                              ? math.sin(munch / 450 * math.pi)
+                              : 0,
                           scarf: _scarf == null ? null : _scarfColors[_scarf!],
                           happy: _step == _Step.scarf && _scarf != null,
                           towel: _step == _Step.dry ? _towel : null,
@@ -251,7 +252,10 @@ class _PenguinCarePageState extends State<PenguinCarePage>
       ),
       for (var i = 0; i < left; i++)
         Positioned(
-          left: l.bucket.dx - fishSize / 2 + (i - (left - 1) / 2) * fishSize * .55,
+          left:
+              l.bucket.dx -
+              fishSize / 2 +
+              (i - (left - 1) / 2) * fishSize * .55,
           top: l.bucket.dy - fishSize * .75 - (i.isEven ? 0 : fishSize * .12),
           width: fishSize,
           height: fishSize * .6,
@@ -272,7 +276,10 @@ class _PenguinCarePageState extends State<PenguinCarePage>
         ),
       if (_fed == 0)
         Positioned.fill(
-          child: GuideHand.drag(from: l.bucket - Offset(0, fishSize * .45), to: l.beak),
+          child: GuideHand.drag(
+            from: l.bucket - Offset(0, fishSize * .45),
+            to: l.beak,
+          ),
         ),
     ];
   }
@@ -343,7 +350,10 @@ class _IceBackdrop extends CustomPainter {
     for (var i = 0; i < 3; i++) {
       final path = Path()..moveTo(0, h * (.12 + i * .05));
       for (var x = 0.0; x <= w; x += w / 12) {
-        path.lineTo(x, h * (.12 + i * .05) + math.sin(x / w * 6 + t * .6 + i) * h * .03);
+        path.lineTo(
+          x,
+          h * (.12 + i * .05) + math.sin(x / w * 6 + t * .6 + i) * h * .03,
+        );
       }
       canvas.drawPath(
         path,
@@ -398,7 +408,11 @@ class _IceBackdrop extends CustomPainter {
     for (var row = 1; row < 4; row++) {
       final y = igloo.dy - r * row / 4;
       final half = math.sqrt(r * r - (r * row / 4) * (r * row / 4));
-      canvas.drawLine(Offset(igloo.dx - half, y), Offset(igloo.dx + half, y), brick);
+      canvas.drawLine(
+        Offset(igloo.dx - half, y),
+        Offset(igloo.dx + half, y),
+        brick,
+      );
     }
     canvas.drawArc(
       Rect.fromCircle(center: igloo + Offset(r * .2, 0), radius: r * .35),
@@ -527,14 +541,22 @@ class _PenguinPainter extends CustomPainter {
     }
 
     // Gövde.
-    final body = Rect.fromCenter(center: c + Offset(0, s * .08), width: s * .66, height: s * .78);
+    final body = Rect.fromCenter(
+      center: c + Offset(0, s * .08),
+      width: s * .66,
+      height: s * .78,
+    );
     canvas.drawOval(
       body,
       Paint()
         ..shader = RadialGradient(
           center: const Alignment(-.35, -.45),
           radius: .9,
-          colors: [_shade(chick.back, .25), chick.back, _shade(chick.back, -.3)],
+          colors: [
+            _shade(chick.back, .25),
+            chick.back,
+            _shade(chick.back, -.3),
+          ],
         ).createShader(body),
     );
     if (chick.fluffy) {
@@ -542,14 +564,22 @@ class _PenguinPainter extends CustomPainter {
       for (var i = 0; i < 14; i++) {
         final a = i / 14 * math.pi * 2;
         canvas.drawCircle(
-          body.center + Offset(math.cos(a) * body.width * .47, math.sin(a) * body.height * .47),
+          body.center +
+              Offset(
+                math.cos(a) * body.width * .47,
+                math.sin(a) * body.height * .47,
+              ),
           s * .045,
           fluff,
         );
       }
     }
     // Karın.
-    final belly = Rect.fromCenter(center: c + Offset(0, s * .16), width: s * .44, height: s * .56);
+    final belly = Rect.fromCenter(
+      center: c + Offset(0, s * .16),
+      width: s * .44,
+      height: s * .56,
+    );
     canvas.drawOval(
       belly,
       Paint()
@@ -562,7 +592,9 @@ class _PenguinPainter extends CustomPainter {
     // Baş.
     final headC = c + Offset(0, -s * .26);
     final head = Rect.fromCircle(center: headC, radius: s * .24);
-    final headColor = chick.fluffy && chick.scale >= 1 ? const Color(0xFF232A36) : chick.back;
+    final headColor = chick.fluffy && chick.scale >= 1
+        ? const Color(0xFF232A36)
+        : chick.back;
     canvas.drawOval(
       head,
       Paint()
@@ -572,7 +604,11 @@ class _PenguinPainter extends CustomPainter {
         ).createShader(head),
     );
     // Yüz maskesi.
-    final face = Rect.fromCenter(center: headC + Offset(0, s * .03), width: s * .34, height: s * .3);
+    final face = Rect.fromCenter(
+      center: headC + Offset(0, s * .03),
+      width: s * .34,
+      height: s * .3,
+    );
     canvas.drawOval(face, Paint()..color = chick.face);
 
     // Gözler.
@@ -591,8 +627,16 @@ class _PenguinPainter extends CustomPainter {
             ..color = const Color(0xFF1C2230),
         );
       } else {
-        canvas.drawCircle(e, s * .036, Paint()..color = const Color(0xFF1C2230));
-        canvas.drawCircle(e + Offset(-s * .012, -s * .012), s * .012, Paint()..color = Colors.white);
+        canvas.drawCircle(
+          e,
+          s * .036,
+          Paint()..color = const Color(0xFF1C2230),
+        );
+        canvas.drawCircle(
+          e + Offset(-s * .012, -s * .012),
+          s * .012,
+          Paint()..color = Colors.white,
+        );
       }
     }
     // Yanaklar.
@@ -608,7 +652,12 @@ class _PenguinPainter extends CustomPainter {
     final beak = headC + Offset(0, s * .07);
     final upper = Path()
       ..moveTo(beak.dx - s * .05, beak.dy - open * .2)
-      ..quadraticBezierTo(beak.dx, beak.dy - s * .04 - open * .2, beak.dx + s * .05, beak.dy - open * .2)
+      ..quadraticBezierTo(
+        beak.dx,
+        beak.dy - s * .04 - open * .2,
+        beak.dx + s * .05,
+        beak.dy - open * .2,
+      )
       ..lineTo(beak.dx, beak.dy + s * .03 - open * .2)
       ..close();
     final lower = Path()
@@ -618,7 +667,11 @@ class _PenguinPainter extends CustomPainter {
       ..close();
     if (open > 0) {
       canvas.drawOval(
-        Rect.fromCenter(center: beak + Offset(0, open * .3), width: s * .07, height: open * 1.2 + 1),
+        Rect.fromCenter(
+          center: beak + Offset(0, open * .3),
+          width: s * .07,
+          height: open * 1.2 + 1,
+        ),
         Paint()..color = const Color(0xFFB2384F),
       );
     }
@@ -627,7 +680,11 @@ class _PenguinPainter extends CustomPainter {
 
     // Atkı.
     if (scarf != null) {
-      final band = Rect.fromCenter(center: c + Offset(0, -s * .07), width: s * .56, height: s * .1);
+      final band = Rect.fromCenter(
+        center: c + Offset(0, -s * .07),
+        width: s * .56,
+        height: s * .1,
+      );
       canvas.drawRRect(
         RRect.fromRectAndRadius(band, Radius.circular(s * .05)),
         Paint()
@@ -637,24 +694,36 @@ class _PenguinPainter extends CustomPainter {
             colors: [_shade(scarf!, .25), scarf!, _shade(scarf!, -.2)],
           ).createShader(band),
       );
-      final tail = Rect.fromLTWH(c.dx + s * .1, c.dy - s * .05, s * .1, s * .24);
+      final tail = Rect.fromLTWH(
+        c.dx + s * .1,
+        c.dy - s * .05,
+        s * .1,
+        s * .24,
+      );
       canvas.save();
       canvas.translate(tail.left, tail.top);
       canvas.rotate(.15 + math.sin(t * 2) * .08);
       canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, tail.width, tail.height), Radius.circular(s * .03)),
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, tail.width, tail.height),
+          Radius.circular(s * .03),
+        ),
         Paint()..color = _shade(scarf!, -.08),
       );
       final stripe = Paint()..color = Colors.white.withValues(alpha: .8);
       for (var i = 1; i <= 2; i++) {
-        canvas.drawRect(Rect.fromLTWH(0, tail.height * i / 3, tail.width, s * .02), stripe);
+        canvas.drawRect(
+          Rect.fromLTWH(0, tail.height * i / 3, tail.width, s * .02),
+          stripe,
+        );
       }
       canvas.restore();
     }
 
     // Islaklık: parlak su damlaları ve altta su birikintisi.
     if (wet > .02) {
-      final drop = Paint()..color = const Color(0xFF6CC8F5).withValues(alpha: .85 * wet);
+      final drop = Paint()
+        ..color = const Color(0xFF6CC8F5).withValues(alpha: .85 * wet);
       for (var i = 0; i < 8; i++) {
         final x = c.dx + (i - 3.5) * s * .08;
         final fall = ((t * .5 + i * .37) % 1);
@@ -666,12 +735,20 @@ class _PenguinPainter extends CustomPainter {
         canvas.drawPath(p, drop);
       }
       canvas.drawOval(
-        Rect.fromCenter(center: layout.penguin + Offset(0, s * .48), width: s * .8 * wet + 10, height: s * .07),
+        Rect.fromCenter(
+          center: layout.penguin + Offset(0, s * .48),
+          width: s * .8 * wet + 10,
+          height: s * .07,
+        ),
         Paint()..color = const Color(0x553AA8E6),
       );
       // Islak parlaklık.
       canvas.drawOval(
-        Rect.fromCenter(center: c + Offset(-s * .14, -s * .05), width: s * .08, height: s * .3),
+        Rect.fromCenter(
+          center: c + Offset(-s * .14, -s * .05),
+          width: s * .08,
+          height: s * .3,
+        ),
         Paint()..color = Colors.white.withValues(alpha: .35 * wet),
       );
     }
@@ -681,7 +758,11 @@ class _PenguinPainter extends CustomPainter {
       canvas.save();
       canvas.translate(towel!.dx, towel!.dy);
       canvas.rotate(math.sin(t * 6) * .15);
-      final r = Rect.fromCenter(center: Offset.zero, width: s * .34, height: s * .24);
+      final r = Rect.fromCenter(
+        center: Offset.zero,
+        width: s * .34,
+        height: s * .24,
+      );
       canvas.drawRRect(
         RRect.fromRectAndRadius(r, Radius.circular(s * .05)),
         Paint()
@@ -692,8 +773,16 @@ class _PenguinPainter extends CustomPainter {
       final line = Paint()
         ..color = Colors.white
         ..strokeWidth = s * .015;
-      canvas.drawLine(r.centerLeft + Offset(0, -s * .05), r.centerRight + Offset(0, -s * .05), line);
-      canvas.drawLine(r.centerLeft + Offset(0, s * .05), r.centerRight + Offset(0, s * .05), line);
+      canvas.drawLine(
+        r.centerLeft + Offset(0, -s * .05),
+        r.centerRight + Offset(0, -s * .05),
+        line,
+      );
+      canvas.drawLine(
+        r.centerLeft + Offset(0, s * .05),
+        r.centerRight + Offset(0, s * .05),
+        line,
+      );
       canvas.restore();
     }
   }
@@ -731,8 +820,16 @@ class _FishPainter extends CustomPainter {
           colors: [Color(0xFF7FB2DA), Color(0xFFDDEFFA), Color(0xFFB7CFE0)],
         ).createShader(body),
     );
-    canvas.drawCircle(Offset(w * .2, h * .42), h * .09, Paint()..color = const Color(0xFF1C2230));
-    canvas.drawCircle(Offset(w * .19, h * .4), h * .03, Paint()..color = Colors.white);
+    canvas.drawCircle(
+      Offset(w * .2, h * .42),
+      h * .09,
+      Paint()..color = const Color(0xFF1C2230),
+    );
+    canvas.drawCircle(
+      Offset(w * .19, h * .4),
+      h * .03,
+      Paint()..color = Colors.white,
+    );
     canvas.drawArc(
       Rect.fromLTWH(w * .3, h * .25, w * .15, h * .5),
       -1,
@@ -805,7 +902,11 @@ class _ScarfIconPainter extends CustomPainter {
       s * .48,
       Paint()..color = Colors.white.withValues(alpha: .85),
     );
-    final ring = Rect.fromCenter(center: c + Offset(0, -s * .08), width: s * .62, height: s * .34);
+    final ring = Rect.fromCenter(
+      center: c + Offset(0, -s * .08),
+      width: s * .62,
+      height: s * .34,
+    );
     canvas.drawOval(
       ring,
       Paint()
@@ -819,8 +920,14 @@ class _ScarfIconPainter extends CustomPainter {
     );
     canvas.drawRRect(tail, Paint()..color = _shade(color, -.1));
     final stripe = Paint()..color = Colors.white;
-    canvas.drawRect(Rect.fromLTWH(c.dx + s * .04, c.dy + s * .12, s * .14, s * .035), stripe);
-    canvas.drawRect(Rect.fromLTWH(c.dx + s * .04, c.dy + s * .21, s * .14, s * .035), stripe);
+    canvas.drawRect(
+      Rect.fromLTWH(c.dx + s * .04, c.dy + s * .12, s * .14, s * .035),
+      stripe,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(c.dx + s * .04, c.dy + s * .21, s * .14, s * .035),
+      stripe,
+    );
   }
 
   @override

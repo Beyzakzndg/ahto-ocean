@@ -50,7 +50,10 @@ const iceCreamOrders = [
 const _customers = ['turtle', 'crab', 'dolphin', 'ahto', 'whale', 'orca'];
 
 class _IceCreamPageState extends State<IceCreamPage>
-    with TickerProviderStateMixin, GameClock<IceCreamPage>, LevelFlow<IceCreamPage> {
+    with
+        TickerProviderStateMixin,
+        GameClock<IceCreamPage>,
+        LevelFlow<IceCreamPage> {
   late final AnimationController _clock = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 6),
@@ -174,7 +177,12 @@ class _IceCreamPageState extends State<IceCreamPage>
                   // Müşteri.
                   Positioned(
                     left: cust.dx - custS / 2 + arrive * arrive * w * .4,
-                    top: cust.dy - custS / 2 - (happy ? math.sin(served / 130).abs() * 18 : math.sin(t) * 4),
+                    top:
+                        cust.dy -
+                        custS / 2 -
+                        (happy
+                            ? math.sin(served / 130).abs() * 18
+                            : math.sin(t) * 4),
                     width: custS,
                     height: custS,
                     child: _who == 'crab'
@@ -261,7 +269,10 @@ class _IceCreamPageState extends State<IceCreamPage>
                   for (var i = 0; i < iceCreamFlavors.length; i++)
                     Positioned(
                       left: tub(i).dx - tubS / 2,
-                      top: tub(i).dy - tubS / 2 - (next == i ? math.sin(t * 2).abs() * 6 : 0),
+                      top:
+                          tub(i).dy -
+                          tubS / 2 -
+                          (next == i ? math.sin(t * 2).abs() * 6 : 0),
                       width: tubS,
                       height: tubS * .8,
                       child: GestureDetector(
@@ -269,9 +280,16 @@ class _IceCreamPageState extends State<IceCreamPage>
                         onTap: () => _tapTub(i),
                         child: Transform.rotate(
                           angle: _wiggle == i
-                              ? math.sin((now - _wiggleAt).inMilliseconds / 40) *
+                              ? math.sin(
+                                      (now - _wiggleAt).inMilliseconds / 40,
+                                    ) *
                                     .2 *
-                                    math.max(0.0, 1 - (now - _wiggleAt).inMilliseconds / 500)
+                                    math.max(
+                                      0.0,
+                                      1 -
+                                          (now - _wiggleAt).inMilliseconds /
+                                              500,
+                                    )
                               : 0,
                           child: CustomPaint(
                             painter: _TubPainter(color: iceCreamFlavors[i]),
@@ -279,11 +297,17 @@ class _IceCreamPageState extends State<IceCreamPage>
                         ),
                       ),
                     ),
-                  if (!_ready && level == 0 && _customer == 0 && _scoops.isEmpty)
+                  if (!_ready &&
+                      level == 0 &&
+                      _customer == 0 &&
+                      _scoops.isEmpty)
                     Positioned.fill(child: GuideHand.tap(at: tub(next))),
                   if (_ready && !_served && level == 0)
                     Positioned.fill(
-                      child: GuideHand.drag(from: cone - Offset(0, coneS * .4), to: cust),
+                      child: GuideHand.drag(
+                        from: cone - Offset(0, coneS * .4),
+                        to: cust,
+                      ),
                     ),
                   levelBadge(),
                   levelOverlay(),
@@ -325,7 +349,10 @@ class _ParlorBackdrop extends CustomPainter {
         ..lineTo(x + 90, h * .7)
         ..lineTo(x - 10, h * .7)
         ..close();
-      canvas.drawPath(beam, Paint()..color = Colors.white.withValues(alpha: .12));
+      canvas.drawPath(
+        beam,
+        Paint()..color = Colors.white.withValues(alpha: .12),
+      );
     }
     // Çizgili tente.
     final awningH = h * .14;
@@ -353,9 +380,21 @@ class _ParlorBackdrop extends CustomPainter {
       ..lineTo(sign.dx, sign.dy + h * .18)
       ..close();
     canvas.drawPath(cone, Paint()..color = const Color(0xFFE0A35B));
-    canvas.drawCircle(sign + Offset(0, -h * .03), h * .07, Paint()..color = const Color(0xFFFF9EB8));
-    canvas.drawCircle(sign + Offset(-h * .03, -h * .1), h * .05, Paint()..color = const Color(0xFF9EE6C0));
-    canvas.drawCircle(sign + Offset(h * .035, -h * .1), h * .05, Paint()..color = const Color(0xFFFFF1C9));
+    canvas.drawCircle(
+      sign + Offset(0, -h * .03),
+      h * .07,
+      Paint()..color = const Color(0xFFFF9EB8),
+    );
+    canvas.drawCircle(
+      sign + Offset(-h * .03, -h * .1),
+      h * .05,
+      Paint()..color = const Color(0xFF9EE6C0),
+    );
+    canvas.drawCircle(
+      sign + Offset(h * .035, -h * .1),
+      h * .05,
+      Paint()..color = const Color(0xFFFFF1C9),
+    );
     // Kum zemin ve tezgah.
     final counter = Rect.fromLTWH(0, h * .74, w * .62, h * .26);
     canvas.drawRect(
@@ -449,7 +488,11 @@ class _IceCreamPainter extends CustomPainter {
       final age = i < scoopAt.length
           ? (now - scoopAt[i]).inMilliseconds / 380
           : 1.0;
-      final drop = age >= 1 ? 0.0 : (1 - Curves.bounceOut.transform(age.clamp(0, 1).toDouble())) * h * .5;
+      final drop = age >= 1
+          ? 0.0
+          : (1 - Curves.bounceOut.transform(age.clamp(0, 1).toDouble())) *
+                h *
+                .5;
       final c = Offset(w * .5, top - r * .55 - drop);
       _scoop(canvas, c, r, iceCreamFlavors[scoops[i]]);
       top -= r * 1.05;
@@ -499,11 +542,19 @@ class _IceCreamPainter extends CustomPainter {
       canvas.drawCircle(Offset(x, c.dy + r * .72), r * .22, drip);
     }
     canvas.drawOval(
-      Rect.fromCenter(center: c + Offset(r * .3, r * .95), width: r * .16, height: r * .3),
+      Rect.fromCenter(
+        center: c + Offset(r * .3, r * .95),
+        width: r * .16,
+        height: r * .3,
+      ),
       drip,
     );
     canvas.drawOval(
-      Rect.fromCenter(center: c + Offset(-r * .35, -r * .45), width: r * .35, height: r * .2),
+      Rect.fromCenter(
+        center: c + Offset(-r * .35, -r * .45),
+        width: r * .35,
+        height: r * .2,
+      ),
       Paint()..color = Colors.white.withValues(alpha: .55),
     );
   }
