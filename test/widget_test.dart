@@ -83,6 +83,13 @@ void main() {
         await _settle(tester);
         await tester.tap(find.byKey(const Key('big_race_button')));
         await _settle(tester);
+        // Seviye haritası: 1 açık, 2 kilitli.
+        expect(find.byKey(const Key('race_map')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('race_level_2')));
+        await _settle(tester);
+        expect(find.byKey(const Key('racer_orca')), findsNothing);
+        await tester.tap(find.byKey(const Key('race_level_1')));
+        await _settle(tester);
         await tester.tap(find.byKey(const Key('racer_orca')));
         await _settle(tester);
         await tester.tap(find.byKey(const Key('start_race')));

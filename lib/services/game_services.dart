@@ -5,6 +5,7 @@ import '../models/ocean_region.dart';
 import 'economy_service.dart';
 import 'inventory_service.dart';
 import 'monetization.dart';
+import 'race_service.dart';
 import 'save_store.dart';
 import 'unlock_service.dart';
 
@@ -13,7 +14,8 @@ class GameServices {
   GameServices(this.store)
     : economy = EconomyService(store),
       unlocks = UnlockService(store),
-      inventory = InventoryService(store);
+      inventory = InventoryService(store),
+      race = RaceService(store);
 
   static Future<GameServices> load() async =>
       GameServices(await SaveStore.load());
@@ -22,6 +24,7 @@ class GameServices {
   final EconomyService economy;
   final UnlockService unlocks;
   final InventoryService inventory;
+  final RaceService race;
   final RewardedVideoService rewardedVideo =
       const DisabledRewardedVideoService();
   final PurchaseService purchases = const DisabledPurchaseService();

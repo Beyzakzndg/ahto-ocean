@@ -44,8 +44,12 @@ class SaveData {
     Map<String, Placement>? placements,
     Map<ClothingSlot, String>? equipped,
     Map<SeaFriend, HomeRoom>? guests,
+    Map<int, int>? raceStars,
+    Set<int>? raceGifts,
     this.migratedFromV1 = false,
   }) : guests = guests ?? {},
+       raceStars = raceStars ?? {},
+       raceGifts = raceGifts ?? {},
        unlockedGames = unlockedGames ?? {},
        completions = completions ?? {},
        owned = owned ?? {},
@@ -73,6 +77,12 @@ class SaveData {
 
   /// Ahto'nun evindeki misafir arkadaşlar ve bulundukları oda.
   final Map<SeaFriend, HomeRoom> guests;
+
+  /// Büyük Okyanus Yarışı: seviye → en iyi yıldız (1–3).
+  final Map<int, int> raceStars;
+
+  /// Alınmış seviye hediyeleri (5, 10, …).
+  final Set<int> raceGifts;
   bool migratedFromV1;
 
   Map<String, Object?> toJson() => {
@@ -86,6 +96,8 @@ class SaveData {
     'placements': placements.map((k, v) => MapEntry(k, v.toJson())),
     'equipped': equipped.map((k, v) => MapEntry(k.name, v)),
     'guests': guests.map((k, v) => MapEntry(k.name, v.name)),
+    'raceStars': raceStars.map((k, v) => MapEntry('$k', v)),
+    'raceGifts': raceGifts.toList()..sort(),
     'migratedFromV1': migratedFromV1,
   };
 
@@ -146,6 +158,20 @@ class SaveData {
         }
       });
     }
+    final raceStars = <int, int>{};
+    final rawRace = json['raceStars'];
+    if (rawRace is Map) {
+      rawRace.forEach((k, v) {
+        final level = int.tryParse('$k');
+        if (level != null && level >= 1 && level <= 50 && v is num) {
+          raceStars[level] = v.toInt().clamp(1, 3);
+        }
+      });
+    }
+    final raceGifts = <int>{
+      for (final g in (json['raceGifts'] as List? ?? const []))
+        if (g is num && g >= 1 && g <= 50) g.toInt(),
+    };
     final last = json['lastPlayedGame'];
     return SaveData(
       coins: asInt(json['coins']).clamp(0, 1 << 30),
@@ -157,6 +183,8 @@ class SaveData {
       placements: placements,
       equipped: equipped,
       guests: guests,
+      raceStars: raceStars,
+      raceGifts: raceGifts,
       migratedFromV1: json['migratedFromV1'] == true,
     );
   }

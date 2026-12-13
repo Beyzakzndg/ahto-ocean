@@ -422,6 +422,15 @@ def game_music() -> None:
         )
 
 
+def race_music() -> None:
+    """Büyük Okyanus Yarışı 2.0: her dünyaya kendi enerjik parçası."""
+    make_track("race_coral", key=60, scale="major", bpm=126, progression=[0, 4, 5, 4], lead=pluck, seed=9, drums=True, repeats=6)
+    make_track("race_ice", key=64, scale="lydian", bpm=118, progression=[0, 5, 3, 4], lead=bell, seed=31, drums=True, repeats=6, lead_gain=0.26)
+    make_track("race_wreck", key=57, scale="dorian", bpm=122, progression=[0, 3, 6, 4], lead=marimba, seed=44, drums=True, repeats=6)
+    make_track("race_glow", key=62, scale="mixolydian", bpm=116, progression=[0, 6, 3, 4], lead=musicbox, seed=52, drums=True, repeats=6)
+    make_track("race_rainbow", key=67, scale="major", bpm=132, progression=[0, 3, 4, 5], lead=pluck, seed=67, drums=True, repeats=6)
+
+
 def music() -> None:
     make_track("menu", key=60, scale="major", bpm=100, progression=[0, 4, 5, 3], lead=marimba, seed=3)
     make_track("home", key=65, scale="major", bpm=76, progression=[0, 3, 4, 0], lead=musicbox, seed=11, density=0.4, beats_per_bar=3, repeats=4)
@@ -441,7 +450,10 @@ if __name__ == "__main__":
         joy_sfx()
         music()
         game_music()
+        race_music()
     if "--joy" in args:
         joy_sfx()
     if "--games" in args:
         game_music()
+    if "--race" in args:
+        race_music()
