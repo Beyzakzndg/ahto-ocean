@@ -125,6 +125,8 @@ SCALES = {
     "major": [0, 2, 4, 5, 7, 9, 11],
     "minor": [0, 2, 3, 5, 7, 8, 10],
     "dorian": [0, 2, 3, 5, 7, 9, 10],
+    "mixolydian": [0, 2, 4, 5, 7, 9, 10],
+    "lydian": [0, 2, 4, 6, 7, 9, 11],
 }
 
 
@@ -330,6 +332,96 @@ def sfx() -> None:
     write("sfx/go.ogg", seq([(bell(midi(n), 0.4), i * 0.35, 0.9) for i, n in enumerate([72, 72, 84])], 1.3), 0.6)
 
 
+def glide(f0: float, f1: float, dur: float, vib: float = 0.0) -> np.ndarray:
+    """Perdesi kayan yumuşak ıslık/cıvıltı (konuşma değil)."""
+    t = t_axis(dur)
+    f = f0 * (f1 / f0) ** (t / dur)
+    f = f * (1 + vib * np.sin(2 * np.pi * 9 * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = np.sin(ph) + 0.25 * np.sin(2 * ph) + 0.08 * np.sin(3 * ph)
+    return tone * env_adsr(len(t), 0.01, 0.05, 0.8, dur * 0.4)
+
+
+def joy_sfx() -> None:
+    """Karakterlerin konuşmasız neşe sesleri ve ödül fanfarı."""
+    # Kıkırdama: hızlı, inen küçük "hi-hi-hi" cıvıltıları
+    write(
+        "sfx/giggle.ogg",
+        seq([(glide(1300 - k * 110, 1650 - k * 120, 0.09, 0.02), k * 0.11, 1) for k in range(5)], 0.7),
+        0.45,
+    )
+    # Neşe: yükselen ıslık + arpej + çıngırak
+    write(
+        "sfx/cheer.ogg",
+        seq(
+            [(glide(700, 1500, 0.35, 0.03), 0, 0.7)]
+            + [(marimba(midi(n), 0.5), 0.1 + i * 0.09, 0.9) for i, n in enumerate([72, 76, 79, 84])]
+            + [(shaker(), 0.2 + 0.1 * k, 0.4) for k in range(5)],
+            1.1,
+        ),
+        0.6,
+    )
+    # Yay: zıplayan "boing"
+    t = t_axis(0.5)
+    f = 220 + 160 * np.exp(-t * 6) * np.sin(2 * np.pi * 7 * t) + 90 * t
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    boing = (np.sin(ph) + 0.3 * np.sin(2 * ph)) * np.exp(-t * 5)
+    write("sfx/boing.ogg", boing, 0.5)
+    # Cıvıltı: iki hızlı yukarı kayış
+    write(
+        "sfx/chirp.ogg",
+        seq([(glide(1500, 2400, 0.07), 0, 1), (glide(1700, 2800, 0.08), 0.1, 1)], 0.25),
+        0.4,
+    )
+    # Ta-da: ödül fanfarı
+    write(
+        "sfx/tada.ogg",
+        seq(
+            [(pluck(midi(67), 0.2), 0, 0.8), (pluck(midi(72), 0.2), 0.1, 0.8)]
+            + [(bell(midi(n), 1.6), 0.22, 0.6) for n in (72, 76, 79, 84)]
+            + [(shaker(), 0.22 + 0.11 * k, 0.4) for k in range(6)],
+            1.9,
+        ),
+        0.65,
+    )
+
+
+def game_ids() -> list[str]:
+    import re
+
+    src = (ROOT.parent.parent / "lib" / "models" / "game_catalog.dart").read_text(encoding="utf-8")
+    ids = re.findall(r"'((?:coral|care|treasure|park|town|special)_[a-z_]+)'", src)
+    return list(dict.fromkeys(ids))
+
+
+def game_music() -> None:
+    """Her oyuna kendine özgü kısa döngü müzik: ton, dizi, tempo, enstrüman ve
+    akor yürüyüşü oyun kimliğinden belirlenir."""
+    import zlib
+
+    leads = [marimba, bell, musicbox, pluck]
+    scales = ["major", "major", "mixolydian", "lydian", "dorian"]
+    progs = [[0, 4, 5, 3], [0, 3, 4, 0], [0, 5, 3, 4], [0, 3, 0, 4], [0, 1, 4, 0], [0, 4, 3, 4], [0, 5, 1, 4], [0, 2, 3, 4]]
+    world_bpm = {"coral": (96, 112), "care": (78, 92), "treasure": (88, 104), "park": (112, 132), "town": (96, 116), "special": (124, 130)}
+    for gid in game_ids():
+        h = zlib.crc32(gid.encode())
+        lo, hi = world_bpm[gid.split("_")[0]]
+        bpm = lo + h % (hi - lo + 1)
+        make_track(
+            f"game_{gid}",
+            key=55 + (h >> 3) % 12,
+            scale=scales[(h >> 7) % len(scales)],
+            bpm=bpm,
+            progression=progs[(h >> 11) % len(progs)],
+            lead=leads[(h >> 14) % len(leads)],
+            seed=h % 997,
+            drums=bpm >= 104,
+            beats_per_bar=3 if (h >> 17) % 5 == 0 else 4,
+            repeats=3,
+            density=0.45 + ((h >> 19) % 4) * 0.07,
+        )
+
+
 def music() -> None:
     make_track("menu", key=60, scale="major", bpm=100, progression=[0, 4, 5, 3], lead=marimba, seed=3)
     make_track("home", key=65, scale="major", bpm=76, progression=[0, 3, 4, 0], lead=musicbox, seed=11, density=0.4, beats_per_bar=3, repeats=4)
@@ -341,5 +433,15 @@ def music() -> None:
 
 
 if __name__ == "__main__":
-    sfx()
-    music()
+    import sys
+
+    args = sys.argv[1:]
+    if not args:
+        sfx()
+        joy_sfx()
+        music()
+        game_music()
+    if "--joy" in args:
+        joy_sfx()
+    if "--games" in args:
+        game_music()

@@ -32,13 +32,6 @@ Future<void> showSettingsDialog(BuildContext context) async {
                 value: progress.effectsEnabled,
                 onChanged: progress.setEffectsEnabled,
               ),
-              const SizedBox(height: 12),
-              _SoundSwitch(
-                label: 'Sesli yönlendirme',
-                icon: Icons.record_voice_over_rounded,
-                value: progress.voiceEnabled,
-                onChanged: progress.setVoiceEnabled,
-              ),
               const SizedBox(height: 14),
               const Text(
                 'Altınlar yalnızca oyun oynayarak kazanılır. Uygulamada reklam ve gerçek parayla satın alma yoktur.',

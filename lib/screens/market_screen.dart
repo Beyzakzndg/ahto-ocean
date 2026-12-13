@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ocean_theme.dart';
-import '../models/voice_lines.dart';
 import '../services/audio_service.dart';
 import '../models/home_room.dart';
 import '../models/shop_catalog.dart';
@@ -144,7 +143,6 @@ class _MarketScreenState extends State<MarketScreen> {
         .length;
     return SectionAudio(
       track: MusicTrack.market,
-      voice: VoiceLines.market,
       child: Scaffold(
         body: OceanBackdrop(
           depth: 1,

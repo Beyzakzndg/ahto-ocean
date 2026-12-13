@@ -10,7 +10,6 @@ import '../game/minigames/turtle_cleaning/turtle_cleaning_page.dart';
 import '../game/minigames/whale_brushing/whale_brushing_page.dart';
 import '../models/game_catalog.dart';
 import '../models/ocean_region.dart';
-import '../models/voice_lines.dart';
 import '../services/audio_service.dart';
 
 class MiniGameScreen extends StatelessWidget {
@@ -20,17 +19,11 @@ class MiniGameScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final world = GameCatalog.forKind(region.kind)?.world;
-    final track =
-        region.kind == MiniGameKind.dolphinRace ||
-            region.kind == MiniGameKind.bigRace
-        ? MusicTrack.race
-        : world == null
-        ? MusicTrack.play
-        : AudioService.trackForWorld(world);
+    // Her oyunun kendine özgü müziği vardır (tool/generate_audio.py).
+    final game = GameCatalog.forKind(region.kind);
     return SectionAudio(
-      track: track,
-      voice: VoiceLines.intro(region.kind),
+      track: game == null ? MusicTrack.play : null,
+      file: game == null ? null : gameMusicFile(game.id),
       child: _page(),
     );
   }

@@ -8,6 +8,7 @@ import '../../../models/ocean_region.dart';
 import '../../../services/game_services.dart';
 import '../../../widgets/completion_card.dart';
 import '../../../widgets/game_chrome.dart';
+import '../../../widgets/guide_hand.dart';
 import '../../../widgets/ocean_backdrop.dart';
 import '../../../widgets/sea_art.dart';
 
@@ -61,6 +62,36 @@ class _OceanKitchenPageState extends State<OceanKitchenPage> {
     setState(() {});
   }
 
+  Widget _guide(Size size) {
+    final bowl = Offset(size.width * .51, size.height * .48);
+    switch (_stage) {
+      case _KitchenStage.ingredients:
+        final gap = (size.height - 100 - 3 * 64) / 4;
+        for (var i = 0; i < 3; i++) {
+          if (_ingredients.contains(i)) continue;
+          return GuideHand.drag(
+            key: ValueKey(i),
+            from: Offset(120, 70 + gap * (i + 1) + 64 * i + 32),
+            to: bowl,
+          );
+        }
+        return const SizedBox.shrink();
+      case _KitchenStage.stirring:
+        return GuideHand.rub(
+          at: bowl,
+          width: size.width * .2,
+          visible: _last == null,
+        );
+      case _KitchenStage.serving:
+        return GuideHand.drag(
+          from: Offset(size.width * .37 + 95, size.height - 25 - 60),
+          to: Offset(size.width - 55 - 90, size.height * .27 + 90),
+        );
+      case _KitchenStage.done:
+        return const SizedBox.shrink();
+    }
+  }
+
   Future<void> _serve() async {
     if (_done) return;
     await GameServicesScope.of(context).completeRegion(widget.region);
@@ -97,7 +128,7 @@ class _OceanKitchenPageState extends State<OceanKitchenPage> {
                         onPanUpdate: _stage == _KitchenStage.stirring
                             ? (details) => _stir(details, size)
                             : null,
-                        onPanEnd: (_) => _last = null,
+                        onPanEnd: (_) => setState(() => _last = null),
                         child: Stack(
                           children: [
                             Positioned.fill(
@@ -195,6 +226,7 @@ class _OceanKitchenPageState extends State<OceanKitchenPage> {
                                       ),
                                 ),
                               ),
+                            Positioned.fill(child: _guide(size)),
                             Positioned(
                               top: 10,
                               left: 0,

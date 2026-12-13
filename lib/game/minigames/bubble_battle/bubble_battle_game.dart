@@ -6,8 +6,9 @@ import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show AssetBundle;
 import 'package:flutter/scheduler.dart';
-import 'package:material_ui/material_ui.dart' show Colors, HSVColor;
+import 'package:material_ui/material_ui.dart' show Colors, Curves, HSVColor;
 import '../../../services/audio_service.dart';
+import '../../../widgets/guide_hand.dart';
 
 enum BubblePower { normal, bomb, gold, rainbow, giant }
 
@@ -56,6 +57,12 @@ class BubbleBattleGame extends FlameGame {
   final List<_Shot> _shots = [];
   final List<_SeaFriend> _friends = [];
   final List<_Spark> _sparks = [];
+  final List<_Blast> _blasts = [];
+  final List<_Coin> _coins = [];
+
+  /// Altın baloncuklardan dökülen paralar (yalnızca oyun içi sevinç; ekonomi
+  /// ödülünü değiştirmez).
+  int goldSparkles = 0;
 
   Vector2 _player = Vector2(130, 300);
   int _wave = 1;
@@ -63,6 +70,11 @@ class BubbleBattleGame extends FlameGame {
   double _betweenWaves = 0;
   bool _started = false;
   bool _completed = false;
+
+  /// İlk atıştan önce elin dokunmayı göstereceği yengeç.
+  Offset? get guideTarget => _shotIndex > 0 || _friends.isEmpty
+      ? null
+      : Offset(_friends.first.position.x, _friends.first.position.y);
 
   @override
   Future<void> onLoad() async {
@@ -126,6 +138,36 @@ class BubbleBattleGame extends FlameGame {
     if (!_started || _completed) return;
 
     for (final shot in _shots) {
+      if (shot.power == BubblePower.rainbow && _friends.isNotEmpty) {
+        _SeaFriend? best;
+        var bestD = double.infinity;
+        for (final f in _friends) {
+          final d = f.position.distanceToSquared(shot.position);
+          if (d < bestD) {
+            bestD = d;
+            best = f;
+          }
+        }
+        final want = (best!.position - shot.position)..normalize();
+        final speed = shot.velocity.length;
+        shot.velocity.add(want * speed * dt * 3.2);
+        shot.velocity.scaleTo(speed);
+        if (_random.nextDouble() < .6) {
+          _sparks.add(
+            _Spark(
+              position: shot.position.clone(),
+              velocity: Vector2.zero(),
+              color: HSVColor.fromAHSV(
+                1,
+                (shot.age * 600) % 360,
+                .6,
+                1,
+              ).toColor(),
+              radius: 5,
+            ),
+          );
+        }
+      }
       shot.position.add(shot.velocity * dt);
       shot.age += dt;
       shot.radius += math.sin(shot.age * 8) * dt * 2;
@@ -167,6 +209,20 @@ class BubbleBattleGame extends FlameGame {
       spark.velocity.y += 24 * dt;
     }
     _sparks.removeWhere((spark) => spark.age > 1.1);
+    for (final b in List<_Blast>.of(_blasts)) {
+      b.age += dt;
+      if (b.pending && b.age >= b.delay) {
+        b.pending = false;
+        _explode(b);
+      }
+    }
+    _blasts.removeWhere((b) => !b.pending && b.age > b.delay + .5);
+    for (final c in _coins) {
+      c.age += dt;
+      c.position.add(c.velocity * dt);
+      c.velocity.y += 300 * dt;
+    }
+    _coins.removeWhere((c) => c.age > 1.4);
 
     if (_friends.isEmpty && _betweenWaves <= 0) {
       _betweenWaves = 1.15;
@@ -203,17 +259,63 @@ class BubbleBattleGame extends FlameGame {
       shot.power == BubblePower.bomb ? 22 : 12,
     );
 
-    if (shot.power == BubblePower.bomb) {
-      for (final nearby in List<_SeaFriend>.of(_friends)) {
-        if (nearby != friend &&
-            nearby.position.distanceTo(friend.position) < 145) {
-          nearby.health--;
-          _burst(nearby.position, const Color(0xFFFFA23C), 8);
-          if (nearby.health <= 0) _capture(nearby);
+    switch (shot.power) {
+      case BubblePower.bomb:
+        _blasts.add(_Blast(friend.position.clone(), 150, 0, 0));
+      case BubblePower.gold:
+        AudioService.instance.play(Sfx.coin, volume: .8);
+        for (var i = 0; i < 6; i++) {
+          final a = -math.pi / 2 + (i - 2.5) * .35;
+          _coins.add(
+            _Coin(
+              shot.position.clone(),
+              Vector2(math.cos(a), math.sin(a)) * (160 + i * 12),
+            ),
+          );
+        }
+        goldSparkles += 6;
+      case BubblePower.rainbow:
+        // Üç küçük gökkuşağı baloncuğuna bölünür.
+        for (var i = 0; i < 3; i++) {
+          final a = i / 3 * math.pi * 2;
+          _shots.add(
+            _Shot(
+              position:
+                  shot.position.clone() +
+                  Vector2(math.cos(a), math.sin(a)) * (friend.radius + 22),
+              velocity: Vector2(math.cos(a), math.sin(a)) * 300,
+              power: BubblePower.normal,
+              radius: 11,
+            )..rainbowChild = true,
+          );
+        }
+      case BubblePower.normal:
+      case BubblePower.giant:
+        break;
+    }
+    if (friend.health <= 0) _capture(friend);
+    _publish();
+  }
+
+  /// Bomba patlaması: halka büyür, yakındakilere zarar verir; patlamada
+  /// yakalanan yengeç de küçük bir patlama başlatır (zincir, en çok 3 adım).
+  void _explode(_Blast blast) {
+    AudioService.instance.play(Sfx.splash, volume: .7, gapMs: 120);
+    _burst(blast.center, const Color(0xFFFFA23C), 16);
+    for (final nearby in List<_SeaFriend>.of(_friends)) {
+      if (nearby.position.distanceTo(blast.center) < blast.radius) {
+        nearby.health -= blast.depth == 0 ? 2 : 1;
+        _burst(nearby.position, const Color(0xFFFFC46B), 8);
+        if (nearby.health <= 0) {
+          _capture(nearby);
+          if (blast.depth < 3) {
+            _blasts.add(
+              _Blast(nearby.position.clone(), 120, blast.depth + 1, .22),
+            );
+          }
         }
       }
     }
-    if (friend.health <= 0) _capture(friend);
     _publish();
   }
 
@@ -289,10 +391,47 @@ class BubbleBattleGame extends FlameGame {
     super.render(canvas);
     _drawCurrent(canvas);
     for (final shot in _shots) {
-      _drawBubble(canvas, shot.position, shot.radius, shot.power);
+      _drawBubble(
+        canvas,
+        shot.position,
+        shot.radius,
+        shot.rainbowChild ? BubblePower.rainbow : shot.power,
+      );
     }
     for (final friend in _friends) {
       _drawCrab(canvas, friend);
+    }
+    for (final b in _blasts) {
+      if (b.pending) continue;
+      final t = ((b.age - b.delay) / .5).clamp(0.0, 1.0);
+      final c = Offset(b.center.x, b.center.y);
+      canvas.drawCircle(
+        c,
+        b.radius * Curves.easeOut.transform(t),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 14 * (1 - t) + 2
+          ..color = const Color(0xFFFFC15A).withValues(alpha: 1 - t),
+      );
+      canvas.drawCircle(
+        c,
+        b.radius * .5 * Curves.easeOut.transform(t),
+        Paint()
+          ..color = const Color(0xFFFFF2B0).withValues(alpha: .5 * (1 - t)),
+      );
+    }
+    for (final coin in _coins) {
+      final o = (1 - (coin.age - 1).clamp(0.0, .4) / .4);
+      final p = Offset(coin.position.x, coin.position.y);
+      final squash = math.cos(coin.age * 14).abs() * .8 + .2;
+      canvas.drawOval(
+        Rect.fromCenter(center: p, width: 26 * squash, height: 26),
+        Paint()..color = const Color(0xFFF2B21C).withValues(alpha: o),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: p, width: 18 * squash, height: 18),
+        Paint()..color = const Color(0xFFFFE27A).withValues(alpha: o),
+      );
     }
     for (final spark in _sparks) {
       final opacity = (1 - spark.age / 1.1).clamp(0.0, 1.0);
@@ -303,6 +442,27 @@ class BubbleBattleGame extends FlameGame {
       );
     }
     _drawAhto(canvas);
+    final target = guideTarget;
+    if (target != null) {
+      // İlk atışa kadar: yengeçin üstünde dokunan el ve halkalar.
+      final k = (_clock % 1.4) / 1.4;
+      for (var i = 0; i < 2; i++) {
+        final ph = (k + i * .5) % 1;
+        canvas.drawCircle(
+          target,
+          20 + ph * 46,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 5 * (1 - ph)
+            ..color = const Color(0xFFFFF3A6).withValues(alpha: 1 - ph),
+        );
+      }
+      paintGuideHand(
+        canvas,
+        target + const Offset(6, 10),
+        press: k < .3 ? k / .3 : 0,
+      );
+    }
   }
 
   void _drawCurrent(Canvas canvas) {
@@ -614,6 +774,26 @@ class _Shot {
   final Vector2 velocity;
   final BubblePower power;
   double radius;
+  double age = 0;
+  bool rainbowChild = false;
+}
+
+class _Blast {
+  _Blast(this.center, this.radius, this.depth, this.delay);
+
+  final Vector2 center;
+  final double radius;
+  final int depth;
+  final double delay;
+  double age = 0;
+  bool pending = true;
+}
+
+class _Coin {
+  _Coin(this.position, this.velocity);
+
+  final Vector2 position;
+  final Vector2 velocity;
   double age = 0;
 }
 

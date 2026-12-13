@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/voice_lines.dart';
 import '../screens/main_menu_screen.dart';
 import '../services/audio_service.dart';
 import '../services/game_services.dart';
@@ -30,7 +29,6 @@ class AhtoOceanApp extends StatelessWidget {
           theme: OceanTheme.data,
           home: const SectionAudio(
             track: MusicTrack.menu,
-            voice: VoiceLines.menu,
             child: MainMenuScreen(),
           ),
           builder: (context, child) =>

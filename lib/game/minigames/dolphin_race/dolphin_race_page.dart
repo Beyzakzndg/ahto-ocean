@@ -8,6 +8,7 @@ import '../../../models/ocean_region.dart';
 import '../../../services/game_services.dart';
 import '../../../widgets/completion_card.dart';
 import '../../../widgets/game_chrome.dart';
+import '../../../widgets/guide_hand.dart';
 import '../../../widgets/ocean_backdrop.dart';
 
 class DolphinRacePage extends StatefulWidget {
@@ -152,6 +153,13 @@ class _DolphinRacePageState extends State<DolphinRacePage>
                                   ),
                                 ),
                               ),
+                              if (_passedRings.isEmpty)
+                                Positioned.fill(
+                                  child: GuideHand.drag(
+                                    from: _ahto!,
+                                    to: _ringAlignments.first.alongSize(size),
+                                  ),
+                                ),
                               const Positioned(
                                 left: 0,
                                 right: 0,

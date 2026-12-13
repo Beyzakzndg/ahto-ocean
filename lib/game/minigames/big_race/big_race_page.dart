@@ -7,11 +7,11 @@ import '../../../app/ocean_theme.dart';
 import '../../../models/game_catalog.dart';
 import '../../../models/ocean_region.dart';
 import '../../../models/sea_friend.dart';
-import '../../../models/voice_lines.dart';
 import '../../../services/audio_service.dart';
 import '../../../services/game_services.dart';
 import '../../../widgets/completion_card.dart';
 import '../../../widgets/game_chrome.dart';
+import '../../../widgets/guide_hand.dart';
 import '../../../widgets/sea_art.dart';
 import '../../../widgets/sea_friend_sprite.dart';
 
@@ -81,7 +81,7 @@ class _BigRacePageState extends State<BigRacePage>
 
   void _choose(SeaFriend friend) {
     AudioService.instance.play(friend == SeaFriend.ahto ? Sfx.pop : Sfx.whale);
-    AudioService.instance.say('${friend.title}! Hazır mısın?');
+    AudioService.instance.play(Sfx.giggle, volume: .9);
     setState(() => _chosen = friend);
   }
 
@@ -128,7 +128,7 @@ class _BigRacePageState extends State<BigRacePage>
             AudioService.instance.play(Sfx.pop);
           } else {
             AudioService.instance.play(Sfx.celebrate, volume: .6);
-            AudioService.instance.say(VoiceLines.raceGo);
+            AudioService.instance.play(Sfx.go);
           }
         }
         if (_phaseTime > 3.4) {
@@ -202,9 +202,7 @@ class _BigRacePageState extends State<BigRacePage>
   Future<void> _finish() async {
     if (_rewarded) return;
     _rewarded = true;
-    AudioService.instance.say(
-      'Yaşasın! Herkes yarışı bitirdi ve madalya kazandı!',
-    );
+    AudioService.instance.play(Sfx.cheer);
     await GameServicesScope.of(context).completeGame(GameCatalog.bigRace);
     if (mounted) setState(() {});
   }
@@ -235,11 +233,7 @@ class _BigRacePageState extends State<BigRacePage>
       ),
       child: Column(
         children: [
-          GameTopBar(
-            title: widget.region.title,
-            subtitle: 'Yarışçını seç',
-            trailing: const ListenButton(text: VoiceLines.characterSelect),
-          ),
+          GameTopBar(title: widget.region.title, subtitle: 'Yarışçını seç'),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
@@ -247,11 +241,20 @@ class _BigRacePageState extends State<BigRacePage>
                 children: [
                   for (final f in SeaFriend.values)
                     Expanded(
-                      child: _FriendCard(
-                        key: Key('racer_${f.name}'),
-                        friend: f,
-                        selected: _chosen == f,
-                        onTap: () => _choose(f),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: _FriendCard(
+                              key: Key('racer_${f.name}'),
+                              friend: f,
+                              selected: _chosen == f,
+                              onTap: () => _choose(f),
+                            ),
+                          ),
+                          // Seçim yapılmadıysa el karakter kartlarını gösterir.
+                          if (_chosen == null && f == SeaFriend.ahto)
+                            const Positioned.fill(child: GuideTapOverlay()),
+                        ],
                       ),
                     ),
                 ],
@@ -265,12 +268,18 @@ class _BigRacePageState extends State<BigRacePage>
                 scale: _chosen == null ? 0 : 1,
                 duration: const Duration(milliseconds: 350),
                 curve: Curves.easeOutBack,
-                child: _BigButton(
-                  key: const Key('start_race'),
-                  color: OceanColors.coral,
-                  icon: Icons.flag_rounded,
-                  label: 'Yarışa başla',
-                  onTap: _start,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _BigButton(
+                      key: const Key('start_race'),
+                      color: OceanColors.coral,
+                      icon: Icons.flag_rounded,
+                      label: 'Yarışa başla',
+                      onTap: _start,
+                    ),
+                    const Positioned.fill(child: GuideTapOverlay()),
+                  ],
                 ),
               ),
             ),
@@ -789,6 +798,7 @@ class _CountdownBadge extends StatelessWidget {
   }
 }
 
+/// "Basılı tut" yönlendirmesi: el ekrana bastırır, altında halkalar büyür.
 class _TouchHint extends StatelessWidget {
   const _TouchHint({required this.time});
 
@@ -796,25 +806,38 @@ class _TouchHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = 1 + math.sin(time * 6) * .12;
-    return Transform.scale(
-      scale: s,
-      child: Container(
-        width: 110,
-        height: 110,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .85),
-          shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFFFFC93C), width: 6),
-        ),
-        child: const Icon(
-          Icons.touch_app_rounded,
-          size: 70,
-          color: Color(0xFFFF7A59),
-        ),
-      ),
+    return SizedBox(
+      width: 140,
+      height: 170,
+      child: CustomPaint(painter: _HoldPainter(time)),
     );
   }
+}
+
+class _HoldPainter extends CustomPainter {
+  _HoldPainter(this.time);
+
+  final double time;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tip = Offset(size.width * .4, size.height * .3);
+    for (var i = 0; i < 3; i++) {
+      final ph = (time * .9 + i / 3) % 1;
+      canvas.drawCircle(
+        tip,
+        16 + ph * 50,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6 * (1 - ph)
+          ..color = const Color(0xFFFFE27A).withValues(alpha: 1 - ph),
+      );
+    }
+    paintGuideHand(canvas, tip, press: .6 + math.sin(time * 6) * .4);
+  }
+
+  @override
+  bool shouldRepaint(covariant _HoldPainter old) => old.time != time;
 }
 
 class _Podium extends StatelessWidget {

@@ -47,7 +47,6 @@ Future<int?> showFriendlyDialog(
           _ => Sfx.pop,
         },
   );
-  audio.say('$title. $message');
   return showDialog<int>(
     context: context,
     barrierColor: const Color(0x99032C49),
@@ -70,10 +69,6 @@ Future<int?> showFriendlyDialog(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (picture != null) ...[picture, const SizedBox(height: 6)],
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: ListenButton(text: '$title. $message', size: 46),
-                  ),
                   Text(
                     title,
                     textAlign: TextAlign.center,

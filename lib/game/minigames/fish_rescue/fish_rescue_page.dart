@@ -8,6 +8,7 @@ import '../../../models/ocean_region.dart';
 import '../../../services/game_services.dart';
 import '../../../widgets/completion_card.dart';
 import '../../../widgets/game_chrome.dart';
+import '../../../widgets/guide_hand.dart';
 import '../../../widgets/ocean_backdrop.dart';
 import '../../../widgets/sea_art.dart';
 
@@ -39,6 +40,34 @@ class _FishRescuePageState extends State<FishRescuePage> {
       await GameServicesScope.of(context).completeRegion(widget.region);
       if (mounted) setState(() => _done = true);
     }
+  }
+
+  Offset _hideCenter(int i, double height) =>
+      Offset(60 + i * 165 + 65, 90 + (i.isOdd ? height * .3 : 0) + 65);
+
+  Widget _guide(Size size) {
+    if (_done) return const SizedBox.shrink();
+    for (var i = 0; i < 3; i++) {
+      if (!_revealed.contains(i)) {
+        return GuideHand.tap(
+          key: ValueKey('h$i'),
+          at: _hideCenter(i, size.height),
+        );
+      }
+    }
+    for (var i = 0; i < 3; i++) {
+      if (!_rescued.contains(i)) {
+        return GuideHand.drag(
+          key: ValueKey('r$i'),
+          from: _hideCenter(i, size.height),
+          to: Offset(
+            size.width - 40 - 125,
+            50 + i * (size.height - 70) / 3 + 75,
+          ),
+        );
+      }
+    }
+    return const SizedBox.shrink();
   }
 
   @override
@@ -115,6 +144,7 @@ class _FishRescuePageState extends State<FishRescuePage> {
                                     ),
                               ),
                             ),
+                          Positioned.fill(child: _guide(constraints.biggest)),
                           Positioned(
                             left: 0,
                             right: 0,

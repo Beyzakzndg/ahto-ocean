@@ -8,6 +8,7 @@ import '../../../models/ocean_region.dart';
 import '../../../services/game_services.dart';
 import '../../../widgets/completion_card.dart';
 import '../../../widgets/game_chrome.dart';
+import '../../../widgets/guide_hand.dart';
 import '../../../widgets/ocean_backdrop.dart';
 import '../../../widgets/sea_art.dart';
 
@@ -106,6 +107,39 @@ class _WhaleBrushingPageState extends State<WhaleBrushingPage>
     super.dispose();
   }
 
+  /// Aşamaya göre hareketli el yönlendirmesi.
+  Widget _guide(Size size) {
+    final layout = WhaleMouthLayout(size);
+    final idle = _toolPosition == null;
+    switch (_stage) {
+      case _WhaleStage.toothpaste:
+        return GuideHand.drag(
+          from: Offset(38 + 105, size.height - 28 - 43),
+          to: Offset(size.width - 38 - 105, size.height - 28 - 43),
+        );
+      case _WhaleStage.brushing:
+        var dirtiest = 0;
+        for (var i = 1; i < _cleanliness.length; i++) {
+          if (_cleanliness[i] < _cleanliness[dirtiest]) dirtiest = i;
+        }
+        return GuideHand.rub(
+          at: layout.tooth(dirtiest).center,
+          width: layout.mouth.width * .3,
+          visible: idle,
+        );
+      case _WhaleStage.rinsing:
+        final left = _foam.where((f) => f.pop == 0);
+        return GuideHand.rub(
+          at: left.isEmpty
+              ? layout.mouth.center
+              : left.first.position - const Offset(0, 46),
+          visible: idle,
+        );
+      case _WhaleStage.done:
+        return const SizedBox.shrink();
+    }
+  }
+
   Future<void> _finish() async {
     if (_stage == _WhaleStage.done) return;
     setState(() => _stage = _WhaleStage.done);
@@ -130,7 +164,12 @@ class _WhaleBrushingPageState extends State<WhaleBrushingPage>
     }
     for (var i = 0; i < _cleanliness.length; i++) {
       if (layout.tooth(i).inflate(26).contains(current)) {
+        final before = _cleanliness[i];
         _cleanliness[i] = (_cleanliness[i] + movement / 150).clamp(0, 1);
+        if (before < .8 && _cleanliness[i] >= .8) {
+          // Her diş temizlendiğinde ayrı bir "parıl" sesi.
+          AudioService.instance.play(Sfx.sparkle, volume: .8, gapMs: 0);
+        }
         if (_foam.length < 70 && movement > 4 && _rng.nextDouble() < .5) {
           final t = layout.tooth(i);
           _foam.add(
@@ -299,6 +338,7 @@ class _WhaleBrushingPageState extends State<WhaleBrushingPage>
                                 ],
                               ),
                             ),
+                          Positioned.fill(child: _guide(size)),
                           Positioned(
                             left: 0,
                             right: 0,
@@ -404,7 +444,7 @@ class _WhalePainter extends CustomPainter {
     _mouth(canvas, layout);
     canvas.restore();
     _foamLayer(canvas);
-    _tool(canvas);
+    _tool(canvas, size);
     if (happy) {
       final box = layout.box;
       _spout(canvas, Offset(box.center.dx, box.top + box.height * .21 + bob));
@@ -634,8 +674,25 @@ class _WhalePainter extends CustomPainter {
     }
   }
 
-  void _tool(Canvas canvas) {
-    final p = toolPosition;
+  void _tool(Canvas canvas, Size size) {
+    var p = toolPosition;
+    if (p == null && stage == _WhaleStage.brushing) {
+      // Parmak kalkınca fırça ağzın yanında bekler ve hafifçe sallanır;
+      // en kirli dişi işaret eden bir parıltı çıkar.
+      final layout = WhaleMouthLayout(size);
+      var dirtiest = 0;
+      for (var i = 1; i < cleanliness.length; i++) {
+        if (cleanliness[i] < cleanliness[dirtiest]) dirtiest = i;
+      }
+      final target = layout.tooth(dirtiest).center;
+      final rest = Offset.lerp(
+        layout.mouth.centerRight + const Offset(90, 0),
+        target,
+        (math.sin(t * 2.4) + 1) / 2 * .55,
+      )!;
+      paintSparkle(canvas, target, 10 + math.sin(t * 6).abs() * 8);
+      p = rest;
+    }
     if (p == null) return;
     if (stage == _WhaleStage.rinsing) {
       // Su dolu kabuk; ucundan dökülen su

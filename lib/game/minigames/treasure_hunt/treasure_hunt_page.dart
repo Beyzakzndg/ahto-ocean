@@ -8,7 +8,9 @@ import '../../../models/ocean_region.dart';
 import '../../../services/game_services.dart';
 import '../../../widgets/completion_card.dart';
 import '../../../widgets/game_chrome.dart';
+import '../../../widgets/guide_hand.dart';
 import '../../../widgets/ocean_backdrop.dart';
+import '../../../widgets/sea_art.dart';
 
 enum _TreasureStage { digging, clues, lantern, key, done }
 
@@ -49,6 +51,15 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
     _TreasureStage.done => 'Gizemli sandık açıldı!',
   };
 
+  Rect _shipBox(Size size) {
+    final side = math.min(size.width * .6, size.height * 1.15);
+    return Rect.fromCenter(
+      center: Offset(size.width * .5, size.height * .52),
+      width: side,
+      height: side,
+    );
+  }
+
   void _dig(DragUpdateDetails details) {
     AudioService.instance.play(Sfx.brush, volume: .7, gapMs: 380);
     if (_stage != _TreasureStage.digging) return;
@@ -86,6 +97,45 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
     setState(() {});
   }
 
+  Widget _guide(Size size) {
+    switch (_stage) {
+      case _TreasureStage.digging:
+        return GuideHand.rub(
+          at: Offset(size.width * .5, size.height * .82),
+          width: 220,
+          visible: _last == null,
+        );
+      case _TreasureStage.clues:
+        if (!_stoneMoved) {
+          final c = Offset(size.width * .21 + 56, size.height * .45 + 56);
+          return GuideHand.drag(from: c, to: c + const Offset(0, 170));
+        }
+        if (!_shellOpen) {
+          return GuideHand.tap(
+            at: Offset(size.width * .81 - 56, size.height * .48 + 56),
+          );
+        }
+        return const SizedBox.shrink();
+      case _TreasureStage.lantern:
+        final target = Offset(
+          size.width * (_hiddenClue.x + 1) / 2,
+          size.height * (_hiddenClue.y + 1) / 2,
+        );
+        return GuideHand.drag(
+          from: Offset(size.width * .5, size.height * .5),
+          to: target,
+          visible: _lamp == null,
+        );
+      case _TreasureStage.key:
+        return GuideHand.drag(
+          from: Offset(65 + 65, size.height - 38 - 65),
+          to: Offset(size.width - 60 - 105, size.height - 30 - 95),
+        );
+      case _TreasureStage.done:
+        return const SizedBox.shrink();
+    }
+  }
+
   Future<void> _finish() async {
     setState(() => _stage = _TreasureStage.done);
     await GameServicesScope.of(context).completeRegion(widget.region);
@@ -113,14 +163,43 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
                             : _stage == _TreasureStage.lantern
                             ? (details) => _moveLamp(details, size)
                             : null,
-                        onPanEnd: (_) => _last = null,
+                        onPanEnd: (_) => setState(() {
+                          _last = null;
+                          _lamp = null;
+                        }),
                         child: Stack(
                           children: [
+                            Positioned.fromRect(
+                              rect: _shipBox(size),
+                              child: Image.asset(
+                                'assets/characters/shipwreck.png',
+                                key: const Key('shipwreck'),
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, _, _) =>
+                                    const SizedBox.shrink(),
+                              ),
+                            ),
+                            if (_stage.index >= _TreasureStage.clues.index &&
+                                _stage != _TreasureStage.lantern)
+                              Positioned(
+                                left: size.width * .5 - 40,
+                                top: size.height * .74,
+                                child: const _Glimmer(
+                                  child: SeaItemArt(
+                                    SeaItem.goldCoins,
+                                    size: 80,
+                                  ),
+                                ),
+                              ),
                             Positioned.fill(
                               child: CustomPaint(
                                 painter: _ShipwreckPainter(
                                   digProgress: (_digTravel / 420).clamp(0, 1),
                                   dark: _stage == _TreasureStage.lantern,
+                                  hidden: Offset(
+                                    size.width * (_hiddenClue.x + 1) / 2,
+                                    size.height * (_hiddenClue.y + 1) / 2,
+                                  ),
                                   lamp: _lamp,
                                   keyFound:
                                       _stage.index >= _TreasureStage.key.index,
@@ -134,6 +213,9 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
                                 child: Draggable<String>(
                                   data: 'stone',
                                   onDragEnd: (_) {
+                                    if (!_stoneMoved) {
+                                      AudioService.instance.play(Sfx.sparkle);
+                                    }
                                     setState(() {
                                       _stoneMoved = true;
                                       _clues.add('taş');
@@ -141,20 +223,18 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
                                     _checkClues();
                                   },
                                   feedback: const _ClueObject(
-                                    icon: Icons.landscape_rounded,
-                                    color: Color(0xFF788B91),
+                                    item: SeaItem.stone,
                                   ),
-                                  childWhenDragging: const SizedBox(
-                                    width: 95,
-                                    height: 95,
+                                  childWhenDragging: const _ClueObject(
+                                    item: SeaItem.mapPiece,
+                                    glow: true,
                                   ),
                                   child: _ClueObject(
-                                    icon: _stoneMoved
-                                        ? Icons.description_rounded
-                                        : Icons.landscape_rounded,
-                                    color: _stoneMoved
-                                        ? OceanColors.yellow
-                                        : const Color(0xFF788B91),
+                                    key: const Key('clue_stone'),
+                                    item: _stoneMoved
+                                        ? SeaItem.mapPiece
+                                        : SeaItem.stone,
+                                    glow: _stoneMoved,
                                   ),
                                 ),
                               ),
@@ -163,20 +243,31 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
                                 top: size.height * .48,
                                 child: GestureDetector(
                                   onTap: () {
+                                    if (!_shellOpen) {
+                                      AudioService.instance.play(Sfx.pop);
+                                      AudioService.instance.play(Sfx.sparkle);
+                                    }
                                     setState(() {
                                       _shellOpen = true;
                                       _clues.add('kabuk');
                                     });
                                     _checkClues();
                                   },
-                                  child: _ClueObject(
-                                    icon: _shellOpen
-                                        ? Icons.description_rounded
-                                        : Icons.filter_vintage_rounded,
-                                    color: _shellOpen
-                                        ? OceanColors.yellow
-                                        : const Color(0xFFFFA27E),
-                                  ),
+                                  child: _shellOpen
+                                      ? const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            _ClueObject(item: SeaItem.pearl),
+                                            _ClueObject(
+                                              item: SeaItem.mapPiece,
+                                              glow: true,
+                                            ),
+                                          ],
+                                        )
+                                      : const _ClueObject(
+                                          key: Key('clue_clam'),
+                                          item: SeaItem.clam,
+                                        ),
                                 ),
                               ),
                             ],
@@ -185,6 +276,7 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
                                 left: 65,
                                 bottom: 38,
                                 child: Draggable<String>(
+                                  key: const Key('treasure_key'),
                                   data: 'key',
                                   feedback: const _KeyBadge(),
                                   childWhenDragging: const Opacity(
@@ -201,12 +293,17 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
                                 child: DragTarget<String>(
                                   onWillAcceptWithDetails: (details) =>
                                       details.data == 'key',
-                                  onAcceptWithDetails: (_) => _finish(),
+                                  onAcceptWithDetails: (_) {
+                                    AudioService.instance.play(Sfx.unlock);
+                                    AudioService.instance.play(Sfx.coin);
+                                    _finish();
+                                  },
                                   builder: (context, candidates, _) => _Chest(
                                     highlighted: candidates.isNotEmpty,
                                   ),
                                 ),
                               ),
+                            Positioned.fill(child: _guide(size)),
                             Positioned(
                               top: 10,
                               left: 0,
@@ -218,19 +315,26 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
                               top: 12,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
+                                  horizontal: 8,
+                                  vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withValues(alpha: .9),
                                   borderRadius: BorderRadius.circular(18),
                                 ),
-                                child: Text(
-                                  'Harita ${_clues.length.clamp(0, 3)}/3',
-                                  style: const TextStyle(
-                                    color: OceanColors.ink,
-                                    fontWeight: FontWeight.w900,
-                                  ),
+                                child: Row(
+                                  key: const Key('map_slots'),
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (var i = 0; i < 3; i++)
+                                      Opacity(
+                                        opacity: i < _clues.length ? 1 : .25,
+                                        child: const SeaItemArt(
+                                          SeaItem.mapPiece,
+                                          size: 44,
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -258,28 +362,53 @@ class _TreasureHuntPageState extends State<TreasureHuntPage> {
 }
 
 class _ClueObject extends StatelessWidget {
-  const _ClueObject({required this.icon, required this.color});
+  const _ClueObject({super.key, required this.item, this.glow = false});
 
-  final IconData icon;
-  final Color color;
+  final SeaItem item;
+  final bool glow;
 
   @override
   Widget build(BuildContext context) {
+    final art = SeaItemArt(item, size: 112, glow: glow);
     return Material(
       color: Colors.transparent,
-      child: Container(
-        width: 96,
-        height: 96,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 4),
-          boxShadow: const [
-            BoxShadow(color: Color(0x33002B40), blurRadius: 10),
-          ],
-        ),
-        child: Icon(icon, color: Colors.white, size: 53),
+      child: glow ? _Glimmer(child: art) : art,
+    );
+  }
+}
+
+/// Hafifçe zıplayan ve parlayan nesne.
+class _Glimmer extends StatefulWidget {
+  const _Glimmer({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Glimmer> createState() => _GlimmerState();
+}
+
+class _GlimmerState extends State<_Glimmer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(0, -6 * Curves.easeInOut.transform(_c.value)),
+        child: Transform.scale(scale: 1 + .05 * _c.value, child: child),
       ),
+      child: widget.child,
     );
   }
 }
@@ -289,20 +418,10 @@ class _KeyBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return const Material(
       color: Colors.transparent,
-      child: Container(
-        padding: const EdgeInsets.all(17),
-        decoration: BoxDecoration(
-          color: OceanColors.yellow,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 4),
-        ),
-        child: const Icon(
-          Icons.key_rounded,
-          color: Color(0xFF8C5A22),
-          size: 55,
-        ),
+      child: _Glimmer(
+        child: SeaItemArt(SeaItem.goldenKey, size: 130, glow: true),
       ),
     );
   }
@@ -316,23 +435,28 @@ class _Chest extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedScale(
-      scale: highlighted ? 1.1 : 1,
+      scale: highlighted ? 1.12 : 1,
       duration: const Duration(milliseconds: 180),
       child: Container(
-        width: 190,
-        height: 130,
-        decoration: BoxDecoration(
-          color: const Color(0xFF9C5E33),
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(
-            color: highlighted ? OceanColors.yellow : const Color(0xFFFFC85C),
-            width: 8,
+        width: 210,
+        height: 190,
+        decoration: highlighted
+            ? const BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(color: Color(0x88FFE27A), blurRadius: 40),
+                ],
+              )
+            : null,
+        child: Image.asset(
+          'assets/items/treasure_chest.png',
+          key: const Key('treasure_chest'),
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => const Icon(
+            Icons.lock_rounded,
+            color: OceanColors.yellow,
+            size: 80,
           ),
-        ),
-        child: const Icon(
-          Icons.lock_rounded,
-          color: OceanColors.yellow,
-          size: 50,
         ),
       ),
     );
@@ -343,42 +467,20 @@ class _ShipwreckPainter extends CustomPainter {
   const _ShipwreckPainter({
     required this.digProgress,
     required this.dark,
+    required this.hidden,
     required this.lamp,
     required this.keyFound,
   });
 
   final double digProgress;
   final bool dark;
+  final Offset hidden;
   final Offset? lamp;
   final bool keyFound;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final hull = Path()
-      ..moveTo(size.width * .25, size.height * .55)
-      ..lineTo(size.width * .77, size.height * .48)
-      ..lineTo(size.width * .69, size.height * .73)
-      ..lineTo(size.width * .34, size.height * .76)
-      ..close();
-    canvas.drawPath(hull, Paint()..color = const Color(0xFF704B3A));
-    for (var i = 0; i < 6; i++) {
-      final y = size.height * (.55 + i * .034);
-      canvas.drawLine(
-        Offset(size.width * .29, y),
-        Offset(size.width * .72, y - 18),
-        Paint()
-          ..color = const Color(0xFFA67953)
-          ..strokeWidth = 8,
-      );
-    }
-    canvas.drawLine(
-      Offset(size.width * .54, size.height * .53),
-      Offset(size.width * .5, size.height * .12),
-      Paint()
-        ..color = const Color(0xFF593C31)
-        ..strokeWidth = 15,
-    );
-    final sandTop = size.height * (.72 - digProgress * .08);
+    final sandTop = size.height * (.66 + digProgress * .12);
     final sand = Path()
       ..moveTo(0, sandTop)
       ..quadraticBezierTo(
@@ -396,7 +498,27 @@ class _ShipwreckPainter extends CustomPainter {
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
       ..close();
-    canvas.drawPath(sand, Paint()..color = const Color(0xFFE6C176));
+    canvas.drawPath(
+      sand,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [Color(0xFFF7DFA2), Color(0xFFD7A965)],
+        ).createShader(Rect.fromLTWH(0, sandTop - 40, size.width, 260)),
+    );
+    final rng = math.Random(9);
+    final speck = Paint()..color = const Color(0x55A0703A);
+    for (var i = 0; i < 50; i++) {
+      canvas.drawCircle(
+        Offset(
+          rng.nextDouble() * size.width,
+          sandTop + 18 + rng.nextDouble() * (size.height - sandTop),
+        ),
+        1.5 + rng.nextDouble() * 2.5,
+        speck,
+      );
+    }
     if (dark) {
       canvas.saveLayer(Offset.zero & size, Paint());
       canvas.drawRect(
@@ -415,6 +537,16 @@ class _ShipwreckPainter extends CustomPainter {
         );
       }
       canvas.restore();
+      // Gizli anahtarın karanlıktaki minik parıltısı (yönlendirme)
+      final pulse =
+          (math.sin(DateTime.now().millisecondsSinceEpoch / 260) + 1) / 2;
+      canvas.drawCircle(
+        hidden,
+        10 + pulse * 10,
+        Paint()
+          ..color = const Color(0xFFFFE27A).withValues(alpha: .25 + pulse * .3)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+      );
     }
     if (keyFound) {
       canvas.drawCircle(

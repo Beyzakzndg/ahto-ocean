@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:ahto_ocean/models/game_catalog.dart';
 import 'package:ahto_ocean/services/audio_service.dart';
 import 'package:ahto_ocean/services/progress_service.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
@@ -20,8 +21,6 @@ class _Recorder extends SilentAudioBackend {
   @override
   Future<void> playSfx(String file, double volume) async =>
       log.add('sfx:$file');
-  @override
-  Future<void> speak(String text) async => log.add('say');
 }
 
 void main() {
@@ -33,6 +32,14 @@ void main() {
     }
     for (final s in Sfx.values) {
       expect(File('assets/audio/sfx/${s.name}.ogg').existsSync(), isTrue);
+    }
+    // Oynanabilir her oyunun kendine özgü müziği var.
+    for (final g in GameCatalog.all.where((g) => g.playable)) {
+      expect(
+        File('assets/audio/${gameMusicFile(g.id)}').existsSync(),
+        isTrue,
+        reason: g.id,
+      );
     }
   });
 
@@ -54,16 +61,13 @@ void main() {
     rec.log.clear();
     audio.didChangeAppLifecycleState(AppLifecycleState.paused);
     audio.play(Sfx.pop);
-    audio.say('merhaba');
     audio.didChangeAppLifecycleState(AppLifecycleState.resumed);
     expect(rec.log, ['pause', 'resume']);
 
     rec.log.clear();
     await settings.setMusicEnabled(false);
     await settings.setEffectsEnabled(false);
-    await settings.setVoiceEnabled(false);
     audio.play(Sfx.coin);
-    audio.say('merhaba');
     expect(rec.log, ['stop']);
 
     await settings.setMusicEnabled(true);

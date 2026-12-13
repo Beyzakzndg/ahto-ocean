@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ocean_theme.dart';
-import '../models/voice_lines.dart';
 import '../services/audio_service.dart';
 import '../services/game_services.dart';
 import 'ahto_character.dart';
@@ -54,7 +53,7 @@ class _CompletionCardState extends State<CompletionCard>
       duration: const Duration(milliseconds: 450),
     );
     AudioService.instance.play(Sfx.celebrate);
-    AudioService.instance.say(VoiceLines.wellDone);
+    AudioService.instance.play(Sfx.tada);
     Future<void>.delayed(widget.revealDelay, () {
       if (!mounted) return;
       _reveal.forward();

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flame_audio/flame_audio.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/game_catalog.dart';
@@ -30,6 +29,11 @@ enum Sfx {
   zzz,
   whale,
   go,
+  giggle,
+  cheer,
+  boing,
+  chirp,
+  tada,
 }
 
 /// Sesin gerçekten çalındığı katman. Testlerde ve eklentisiz ortamlarda
@@ -41,8 +45,6 @@ abstract class AudioBackend {
   Future<void> pauseMusic();
   Future<void> resumeMusic();
   Future<void> playSfx(String file, double volume);
-  Future<void> speak(String text);
-  Future<void> stopSpeaking();
 }
 
 class SilentAudioBackend implements AudioBackend {
@@ -60,36 +62,11 @@ class SilentAudioBackend implements AudioBackend {
   Future<void> resumeMusic() async {}
   @override
   Future<void> playSfx(String file, double volume) async {}
-  @override
-  Future<void> speak(String text) async {}
-  @override
-  Future<void> stopSpeaking() async {}
 }
 
-/// Flame Audio ile müzik/efekt, cihazın çevrimdışı metin okuma motoruyla
-/// Türkçe sesli yönlendirme.
+/// Flame Audio ile müzik ve efektler. Uygulamada konuşma / metin okuma
+/// yoktur; yönlendirme görsel ve konuşmasız seslerle yapılır.
 class DeviceAudioBackend implements AudioBackend {
-  final FlutterTts _tts = FlutterTts();
-  bool _ttsReady = false;
-  bool _ttsAvailable = false;
-
-  Future<void> _initTts() async {
-    if (_ttsReady) return;
-    _ttsReady = true;
-    try {
-      final available = await _tts.isLanguageAvailable('tr-TR');
-      _ttsAvailable = available == true || available == 1;
-      if (!_ttsAvailable) return;
-      await _tts.setLanguage('tr-TR');
-      await _tts.setSpeechRate(0.42);
-      await _tts.setPitch(1.15);
-      await _tts.setVolume(1);
-      await _tts.awaitSpeakCompletion(false);
-    } catch (_) {
-      _ttsAvailable = false;
-    }
-  }
-
   @override
   Future<void> preload(List<String> files) async {
     try {
@@ -131,27 +108,9 @@ class DeviceAudioBackend implements AudioBackend {
       await FlameAudio.play(file, volume: volume);
     } catch (_) {}
   }
-
-  @override
-  Future<void> speak(String text) async {
-    await _initTts();
-    if (!_ttsAvailable) return;
-    try {
-      await _tts.stop();
-      await _tts.speak(text);
-    } catch (_) {}
-  }
-
-  @override
-  Future<void> stopSpeaking() async {
-    if (!_ttsAvailable) return;
-    try {
-      await _tts.stop();
-    } catch (_) {}
-  }
 }
 
-/// Müzik yığını, efektler ve sesli yönlendirme. Ayarlar [ProgressService]
+/// Müzik yığını ve efektler. Ayarlar [ProgressService]
 /// içinden okunur; uygulama arka plana geçince her şey durur.
 class AudioService with WidgetsBindingObserver {
   AudioService._();
@@ -160,8 +119,8 @@ class AudioService with WidgetsBindingObserver {
 
   AudioBackend _backend = const SilentAudioBackend();
   ProgressService? _settings;
-  final List<(Object, MusicTrack)> _stack = [];
-  MusicTrack? _playing;
+  final List<(Object, String)> _stack = [];
+  String? _playing;
   bool _foreground = true;
   final Map<Sfx, DateTime> _lastSfx = {};
 
@@ -170,7 +129,6 @@ class AudioService with WidgetsBindingObserver {
 
   bool get musicOn => _settings?.musicEnabled ?? true;
   bool get effectsOn => _settings?.effectsEnabled ?? true;
-  bool get voiceOn => _settings?.voiceEnabled ?? true;
 
   /// Gerçek cihaz sesini bağlar (yalnızca `main()` içinde çağrılır).
   void attach(AudioBackend backend, ProgressService settings) {
@@ -185,9 +143,12 @@ class AudioService with WidgetsBindingObserver {
   }
 
   /// Bir ekranın müziğini başlatır; [release] ile önceki müziğe dönülür.
-  Object enter(MusicTrack track) {
+  Object enter(MusicTrack track) => enterFile('music/${track.name}.ogg');
+
+  /// Belirli bir müzik dosyasını (ör. oyuna özel parça) yığına ekler.
+  Object enterFile(String file) {
     final token = Object();
-    _stack.add((token, track));
+    _stack.add((token, file));
     _sync();
     return token;
   }
@@ -198,7 +159,6 @@ class AudioService with WidgetsBindingObserver {
   }
 
   void _onSettings() {
-    if (!voiceOn) unawaited(_backend.stopSpeaking());
     _sync(force: true);
   }
 
@@ -214,7 +174,7 @@ class AudioService with WidgetsBindingObserver {
     }
     if (want != _playing) {
       _playing = want;
-      unawaited(_backend.playMusic('music/${want.name}.ogg', musicVolume));
+      unawaited(_backend.playMusic(want, musicVolume));
     }
   }
 
@@ -228,20 +188,12 @@ class AudioService with WidgetsBindingObserver {
     unawaited(_backend.playSfx('sfx/${sfx.name}.ogg', sfxVolume * volume));
   }
 
-  void say(String text) {
-    if (!voiceOn || !_foreground) return;
-    unawaited(_backend.speak(text));
-  }
-
-  void stopVoice() => unawaited(_backend.stopSpeaking());
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final fg = state == AppLifecycleState.resumed;
     if (fg == _foreground) return;
     _foreground = fg;
     if (!fg) {
-      unawaited(_backend.stopSpeaking());
       if (_playing != null) unawaited(_backend.pauseMusic());
     } else if (_playing != null && musicOn) {
       unawaited(_backend.resumeMusic());
@@ -259,18 +211,17 @@ class AudioService with WidgetsBindingObserver {
   };
 }
 
-/// Alt ağaç görünür olduğu sürece [track] çalar; kapanınca bir önceki ekranın
-/// müziğine döner. İsteğe bağlı [voice] ekran açılınca bir kez okunur.
-class SectionAudio extends StatefulWidget {
-  const SectionAudio({
-    super.key,
-    required this.track,
-    this.voice,
-    required this.child,
-  });
+/// Bir oyunun kendine özgü müzik dosyası.
+String gameMusicFile(String gameId) => 'music/game_$gameId.ogg';
 
-  final MusicTrack track;
-  final String? voice;
+/// Alt ağaç görünür olduğu sürece [track] (ya da [file]) çalar; kapanınca bir
+/// önceki ekranın müziğine döner.
+class SectionAudio extends StatefulWidget {
+  const SectionAudio({super.key, this.track, this.file, required this.child})
+    : assert(track != null || file != null);
+
+  final MusicTrack? track;
+  final String? file;
   final Widget child;
 
   @override
@@ -283,13 +234,10 @@ class _SectionAudioState extends State<SectionAudio> {
   @override
   void initState() {
     super.initState();
-    _token = AudioService.instance.enter(widget.track);
-    final voice = widget.voice;
-    if (voice != null) {
-      Future.delayed(const Duration(milliseconds: 450), () {
-        if (mounted) AudioService.instance.say(voice);
-      });
-    }
+    final file = widget.file;
+    _token = file != null
+        ? AudioService.instance.enterFile(file)
+        : AudioService.instance.enter(widget.track!);
   }
 
   @override
@@ -300,48 +248,4 @@ class _SectionAudioState extends State<SectionAudio> {
 
   @override
   Widget build(BuildContext context) => widget.child;
-}
-
-/// Okuma bilmeyen çocuk için "tekrar dinle" düğmesi.
-class ListenButton extends StatelessWidget {
-  const ListenButton({super.key, required this.text, this.size = 58});
-
-  final String text;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Tekrar dinle',
-      child: GestureDetector(
-        key: const Key('listen_button'),
-        onTap: () {
-          AudioService.instance.play(Sfx.tap);
-          AudioService.instance.say(text);
-        },
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFD166),
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 4),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x40000000),
-                blurRadius: 10,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Icon(
-            Icons.volume_up_rounded,
-            color: const Color(0xFF7A4A00),
-            size: size * 0.55,
-          ),
-        ),
-      ),
-    );
-  }
 }

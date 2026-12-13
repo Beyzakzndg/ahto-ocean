@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ocean_theme.dart';
-import '../models/voice_lines.dart';
 import '../services/audio_service.dart';
 import '../models/home_room.dart';
 import '../models/sea_friend.dart';
@@ -49,9 +48,6 @@ class _HouseScreenState extends State<HouseScreen> {
     final dressing = _room == HomeRoom.dressing;
     return SectionAudio(
       track: MusicTrack.home,
-      voice: widget.initialRoom == HomeRoom.dressing
-          ? VoiceLines.dressing
-          : VoiceLines.house,
       child: Scaffold(
         backgroundColor: OceanColors.deep,
         body: Column(
@@ -625,54 +621,54 @@ class _ActivityEffectState extends State<_ActivityEffect>
             left: -40,
             right: -40,
             top: -34,
-            child: Center(child: _Speech(text: 'Mmm, nefis!')),
+            child: Center(child: _Speech(icon: Icons.favorite_rounded)),
           ),
         if (widget.action == HomeAction.bath)
           const Positioned(
             left: -40,
             right: -40,
             top: -34,
-            child: Center(child: _Speech(text: 'Köpük köpük!')),
+            child: Center(child: _Speech(icon: Icons.bubble_chart_rounded)),
           ),
         if (widget.action == HomeAction.watch)
           const Positioned(
             left: -40,
             right: -40,
             top: -34,
-            child: Center(child: _Speech(text: 'Çizgi film!')),
+            child: Center(child: _Speech(icon: Icons.star_rounded)),
           ),
         if (widget.action == HomeAction.none)
           const Positioned(
             left: -40,
             right: -40,
             top: -34,
-            child: Center(child: _Speech(text: 'Ne güzel!')),
+            child: Center(child: _Speech(icon: Icons.favorite_rounded)),
           ),
       ],
     );
   }
 }
 
+/// Konuşmasız sevinç balonu (kalp, nota, yıldız...).
 class _Speech extends StatelessWidget {
-  const _Speech({required this.text});
+  const _Speech({required this.icon});
 
-  final String text;
+  final IconData icon;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: OceanColors.coral, width: 3),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: OceanColors.coral,
-        fontSize: 17,
-        fontWeight: FontWeight.w900,
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: .4, end: 1),
+    duration: const Duration(milliseconds: 420),
+    curve: Curves.elasticOut,
+    builder: (context, v, child) => Transform.scale(scale: v, child: child),
+    child: Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: OceanColors.coral, width: 3),
       ),
+      child: Icon(icon, color: OceanColors.coral, size: 30),
     ),
   );
 }
@@ -1297,7 +1293,7 @@ class _GuestPanel extends StatelessWidget {
                 onTap: () async {
                   final here = inventory.guestRoom(f) == room;
                   AudioService.instance.play(here ? Sfx.swoosh : Sfx.whale);
-                  if (!here) AudioService.instance.say('${f.title} geldi!');
+                  if (!here) AudioService.instance.play(Sfx.giggle);
                   await inventory.toggleGuest(f, room);
                 },
                 child: AnimatedContainer(
@@ -1364,11 +1360,13 @@ class _GuestSwimmerState extends State<_GuestSwimmer>
   )..repeat();
   bool _happy = false;
   Timer? _timer;
+
+  /// Konuşma yok: misafirler kalp, nota ve yıldızla sevincini gösterir.
   static const _greetings = [
-    'Merhaba Ahto!',
-    'Evin çok güzel!',
-    'Birlikte oynayalım!',
-    'Yaşasın!',
+    Icons.favorite_rounded,
+    Icons.music_note_rounded,
+    Icons.star_rounded,
+    Icons.celebration_rounded,
   ];
   int _greeting = 0;
 
@@ -1388,7 +1386,9 @@ class _GuestSwimmerState extends State<_GuestSwimmer>
       _happy = true;
       _greeting = (_greeting + 1) % _greetings.length;
     });
-    AudioService.instance.say(_greetings[_greeting]);
+    AudioService.instance.play(
+      const [Sfx.giggle, Sfx.chirp, Sfx.boing][_greeting % 3],
+    );
     _timer = Timer(const Duration(seconds: 3), () {
       if (mounted) setState(() => _happy = false);
     });
@@ -1428,7 +1428,7 @@ class _GuestSwimmerState extends State<_GuestSwimmer>
                     left: -30,
                     right: -30,
                     top: -20,
-                    child: Center(child: _Speech(text: _greetings[_greeting])),
+                    child: Center(child: _Speech(icon: _greetings[_greeting])),
                   ),
               ],
             ),

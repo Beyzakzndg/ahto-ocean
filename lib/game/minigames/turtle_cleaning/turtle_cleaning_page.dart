@@ -7,6 +7,7 @@ import '../../../services/audio_service.dart';
 import '../../../services/game_services.dart';
 import '../../../widgets/completion_card.dart';
 import '../../../widgets/game_chrome.dart';
+import '../../../widgets/guide_hand.dart';
 import '../../../widgets/ocean_backdrop.dart';
 
 enum _TurtleStage { weeds, soap, scrubbing, rinsing, done }
@@ -92,7 +93,7 @@ class _TurtleCleaningPageState extends State<TurtleCleaningPage>
       _weeds.remove(id);
       if (_weeds.isEmpty) {
         _stage = _TurtleStage.soap;
-        AudioService.instance.say('Şimdi sabunu süngere götür.');
+        AudioService.instance.play(Sfx.giggle);
       }
     });
   }
@@ -136,7 +137,7 @@ class _TurtleCleaningPageState extends State<TurtleCleaningPage>
       _stage = _TurtleStage.rinsing;
       _tool = null;
       AudioService.instance.play(Sfx.sparkle);
-      AudioService.instance.say('Harika! Şimdi köpükleri durula.');
+      AudioService.instance.play(Sfx.chirp);
     }
     setState(() {});
   }
@@ -165,6 +166,40 @@ class _TurtleCleaningPageState extends State<TurtleCleaningPage>
     if (_stage == _TurtleStage.done) return;
     setState(() => _stage = _TurtleStage.done);
     await GameServicesScope.of(context).completeRegion(widget.region);
+  }
+
+  /// Aşamaya göre hareketli el: ne yapılacağını okumadan gösterir.
+  Widget _guide(Size size, Rect box) {
+    final idle = _tool == null;
+    switch (_stage) {
+      case _TurtleStage.weeds:
+        final id = _weeds.first;
+        final from = _at(box, _weedSpots[id].$1, _weedSpots[id].$2);
+        return GuideHand.drag(
+          key: ValueKey('weed$id'),
+          from: from,
+          to: from + Offset(box.width * .3, -box.height * .25),
+        );
+      case _TurtleStage.soap:
+        return GuideHand.drag(
+          from: Offset(38 + 65, size.height - 18 - 50),
+          to: Offset(size.width - 38 - 65, size.height - 18 - 50),
+        );
+      case _TurtleStage.scrubbing:
+        var worst = 0;
+        for (var i = 1; i < _dirt.length; i++) {
+          if (_dirt[i] > _dirt[worst]) worst = i;
+        }
+        final (x, y, _) = _mudSpots[worst];
+        return GuideHand.rub(at: _at(box, x, y), visible: idle);
+      case _TurtleStage.rinsing:
+        return GuideHand.rub(
+          at: _foam.isEmpty ? box.center : _foam.first.at,
+          visible: idle,
+        );
+      case _TurtleStage.done:
+        return const SizedBox.shrink();
+    }
   }
 
   String _spriteFor(double t) {
@@ -321,9 +356,6 @@ class _TurtleCleaningPageState extends State<TurtleCleaningPage>
                                         value.data == 'soap',
                                     onAcceptWithDetails: (_) {
                                       AudioService.instance.play(Sfx.foam);
-                                      AudioService.instance.say(
-                                        'Süngerle kabuğu ov.',
-                                      );
                                       setState(() {
                                         _stage = _TurtleStage.scrubbing;
                                       });
@@ -343,6 +375,7 @@ class _TurtleCleaningPageState extends State<TurtleCleaningPage>
                                 ],
                               ),
                             ),
+                          Positioned.fill(child: _guide(size, box)),
                           Positioned(
                             top: 9,
                             left: 0,
@@ -489,12 +522,33 @@ class _GrimePainter extends CustomPainter {
     for (final f in foam) {
       _bubble(canvas, f.at, f.r);
     }
-    final tool = this.tool;
+    var tool = this.tool;
+    if (tool == null && stage == _TurtleStage.scrubbing) {
+      // Parmak kalkınca sünger en kirli lekeye doğru salınarak yol gösterir.
+      var worst = 0;
+      for (var i = 1; i < dirt.length; i++) {
+        if (dirt[i] > dirt[worst]) worst = i;
+      }
+      final (x, y, _) = _mudSpots[worst];
+      final target = _at(x, y);
+      final k = (math.sin(t * math.pi * 2 * 2) + 1) / 2;
+      tool = Offset.lerp(
+        target + Offset(box.width * .22, box.height * .2),
+        target,
+        k * .7,
+      );
+    }
     if (tool != null && stage == _TurtleStage.scrubbing) {
       _sponge(canvas, tool, box.width * .13);
     }
-    if (tool != null && stage == _TurtleStage.rinsing) {
-      _shower(canvas, tool);
+    if (stage == _TurtleStage.rinsing) {
+      _shower(
+        canvas,
+        tool ??
+            (foam.isEmpty
+                ? _at(.45, .2)
+                : foam.first.at + Offset(math.sin(t * math.pi * 4) * 30, -70)),
+      );
     }
     if (stage == _TurtleStage.done) {
       final star = Paint()..color = const Color(0xFFFFF4B0);

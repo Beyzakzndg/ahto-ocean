@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ocean_theme.dart';
-import '../models/voice_lines.dart';
 import '../services/audio_service.dart';
 import '../models/game_catalog.dart';
 import '../services/game_services.dart';
@@ -28,7 +27,6 @@ class WorldsScreen extends StatelessWidget {
     final services = GameServicesScope.of(context);
     return SectionAudio(
       track: MusicTrack.play,
-      voice: VoiceLines.worlds,
       child: Scaffold(
         body: OceanBackdrop(
           depth: 1.5,
@@ -403,7 +401,6 @@ class WorldGamesScreen extends StatelessWidget {
     final games = GameCatalog.inWorld(world);
     return SectionAudio(
       track: AudioService.trackForWorld(world),
-      voice: VoiceLines.worldGames,
       child: Scaffold(
         body: OceanBackdrop(
           depth: 2,
