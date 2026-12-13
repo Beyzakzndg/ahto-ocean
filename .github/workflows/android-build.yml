@@ -116,6 +116,7 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.AHTO_DEBUG_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.AHTO_DEBUG_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.AHTO_DEBUG_KEY_ALIAS }}
         run: |
           if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
             echo "::warning::AHTO_DEBUG_KEYSTORE_BASE64 / AHTO_DEBUG_KEYSTORE_PASSWORD tanımlı değil; APK geçici bir anahtarla imzalanacak ve önceki sürümün üzerine kurulamayacak."
@@ -126,7 +127,7 @@ jobs:
           {
             echo "AHTO_DEBUG_STORE_FILE=$f"
             echo "AHTO_DEBUG_STORE_PASSWORD=$KEYSTORE_PASSWORD"
-            echo "AHTO_DEBUG_KEY_ALIAS=ahto-debug"
+            echo "AHTO_DEBUG_KEY_ALIAS=${KEY_ALIAS:-androiddebugkey}"
           } >> "$GITHUB_ENV"
 
       # Geçici sunucu hatalarında (429/5xx) bekleyip en fazla 3 kez dener.

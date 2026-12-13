@@ -40,7 +40,8 @@ val requireUploadSigning = System.getenv("AHTO_REQUIRE_RELEASE_SIGNING") == "tru
 // Tanımlı değilse Android'in varsayılan debug anahtarına düşülür.
 val debugStoreFile = signingValue("debugStoreFile", "AHTO_DEBUG_STORE_FILE")
 val debugStorePassword = signingValue("debugStorePassword", "AHTO_DEBUG_STORE_PASSWORD")
-val debugKeyAlias = signingValue("debugKeyAlias", "AHTO_DEBUG_KEY_ALIAS") ?: "ahto-debug"
+val debugKeyAlias =
+    signingValue("debugKeyAlias", "AHTO_DEBUG_KEY_ALIAS") ?: "androiddebugkey"
 val hasStableDebugSigning = debugStoreFile != null && debugStorePassword != null
 
 android {
