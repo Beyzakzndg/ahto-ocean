@@ -33,6 +33,16 @@ val hasUploadSigning = listOf(
 // anahtarıyla imzalanmak yerine hata verir.
 val requireUploadSigning = System.getenv("AHTO_REQUIRE_RELEASE_SIGNING") == "true"
 
+// Kalıcı debug/test anahtarı: her derleme aynı imzayla çıkar, böylece yeni
+// APK eskisinin üzerine kayıtlar silinmeden kurulur. Anahtar depoda değildir:
+// yerelde key.properties (debugStoreFile, debugStorePassword) veya GitHub
+// Actions'ta şifreli secret'lardan gelen ortam değişkenleri kullanılır.
+// Tanımlı değilse Android'in varsayılan debug anahtarına düşülür.
+val debugStoreFile = signingValue("debugStoreFile", "AHTO_DEBUG_STORE_FILE")
+val debugStorePassword = signingValue("debugStorePassword", "AHTO_DEBUG_STORE_PASSWORD")
+val debugKeyAlias = signingValue("debugKeyAlias", "AHTO_DEBUG_KEY_ALIAS") ?: "ahto-debug"
+val hasStableDebugSigning = debugStoreFile != null && debugStorePassword != null
+
 android {
     // Google Play paket adı kalıcıdır; yayımlandıktan sonra değiştirilemez.
     namespace = "io.github.beyzakzndg.ahtoocean"
@@ -55,6 +65,14 @@ android {
     }
 
     signingConfigs {
+        if (hasStableDebugSigning) {
+            getByName("debug") {
+                storeFile = file(debugStoreFile!!)
+                storePassword = debugStorePassword
+                keyAlias = debugKeyAlias
+                keyPassword = debugStorePassword
+            }
+        }
         if (hasUploadSigning) {
             create("upload") {
                 storeFile = file(uploadStoreFile!!)

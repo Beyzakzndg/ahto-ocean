@@ -84,14 +84,50 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
+      # Biçim farkı varsa gereken değişiklik günlüğe yazılır; analiz ve testler
+      # yine de çalışır, ama iş sonunda başarısız sayılır (kural gevşemez).
       - name: Verify Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+        id: format
+        shell: bash
+        run: |
+          dart format lib test > /dev/null
+          if ! git diff --quiet -- lib test; then
+            echo "::error::Biçimlendirilmemiş dosyalar var. Gereken değişiklik:"
+            git --no-pager diff -U0 -- lib test
+            echo "unformatted=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Analyze project
         run: flutter analyze
 
       - name: Run tests
         run: flutter test
+
+      - name: Fail if formatting was needed
+        if: steps.format.outputs.unformatted == 'true'
+        run: |
+          echo "::error::dart format ile biçimlendirme gerekli (yukarıdaki farka bakın)."
+          exit 1
+
+      # Kalıcı debug anahtarı (secret'lardan). Her APK aynı imzayla çıkar ve
+      # öncekinin üzerine kayıtlar silinmeden kurulur. Anahtar depoda yoktur.
+      - name: Prepare stable debug signing
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.AHTO_DEBUG_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.AHTO_DEBUG_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::AHTO_DEBUG_KEYSTORE_BASE64 / AHTO_DEBUG_KEYSTORE_PASSWORD tanımlı değil; APK geçici bir anahtarla imzalanacak ve önceki sürümün üzerine kurulamayacak."
+            exit 0
+          fi
+          f="$RUNNER_TEMP/ahto-debug.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$f"
+          {
+            echo "AHTO_DEBUG_STORE_FILE=$f"
+            echo "AHTO_DEBUG_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "AHTO_DEBUG_KEY_ALIAS=ahto-debug"
+          } >> "$GITHUB_ENV"
 
       # Geçici sunucu hatalarında (429/5xx) bekleyip en fazla 3 kez dener.
       - name: Build debug APK
@@ -109,6 +145,13 @@ jobs:
           done
           echo "::error::Derleme 3 denemede de başarısız oldu."
           exit 1
+
+      # İmza parmak izi (gizli değildir): sürümler arasında aynı olmalı.
+      - name: Show APK signing certificate
+        shell: bash
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs \
+            build/app/outputs/flutter-apk/app-debug.apk | grep -E "SHA-256|DN"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v6
